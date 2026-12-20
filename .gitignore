@@ -5,6 +5,7 @@ __pycache__
 /target
 */target
 *.class
+.vscode/
 *.log
 *.ctxt
 .mtj.tmp/
