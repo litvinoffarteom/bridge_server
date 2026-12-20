@@ -1,6 +1,6 @@
-package com.bridge.bridge_server.common;
+package com.bridge.bridge_server.common.bid;
 
-public class BidContract implements Comparable<BidContract> {
+public class BidContract extends Bid implements Comparable<BidContract> {
     private final int level, suit;
 
     public BidContract(int level, int suit) {
