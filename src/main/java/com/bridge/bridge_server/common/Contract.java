@@ -24,7 +24,7 @@ public class Contract {
      * @throws DoubleValueException значение контры не равно 0, 1, 2
      * @throws TrickCountException  неправильное количество взяток
      */
-    public int process_cost(int tricks) throws TrickCountException, DoubleValueException {
+    public int processCost(int tricks) throws TrickCountException, DoubleValueException {
         if (this.doubleStatus != 0 && this.doubleStatus != 1 && this.doubleStatus != 2)
             throw new DoubleValueException();
         if (tricks > 13 || tricks < 0)

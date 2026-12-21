@@ -11,9 +11,9 @@ public class Trick {
     private int current;
     private final Card[] cards = new Card[] { null, null, null, null };
 
-    public Trick(int first, int current) {
+    public Trick(int first) {
         this.first = first;
-        this.current = current;
+        this.current = first;
     }
 
     /**
@@ -68,5 +68,7 @@ public class Trick {
     public Card[] getCards() {
         return cards;
     }
-
+    public Card getCardByIndex(int index) {
+        return cards[index];
+    }
 }
