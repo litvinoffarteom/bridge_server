@@ -7,7 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
 public class ContractTest {
-        // EXACT
+    // EXACT
 
     @Test
     public void testExactPartscoreUndoubledNotVul() throws Exception {

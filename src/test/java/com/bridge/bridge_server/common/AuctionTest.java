@@ -16,40 +16,40 @@ import com.bridge.bridge_server.exception.BiddingException;
 public class AuctionTest {
     @Test
     public void testIsEnd() throws Exception {
-            Auction a = new Auction();
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(true, a.isEnd());
+        Auction a = new Auction();
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(true, a.isEnd());
 
-    a = new Auction();
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgeBidContract(1, 1));
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(true, a.isEnd());
+        a = new Auction();
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgeBidContract(1, 1));
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(true, a.isEnd());
 
-    a = new Auction();
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgeBidContract(1, 1));
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgeDouble());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(false, a.isEnd());
-    a.bid(new BridgePass());
-    assertEquals(true, a.isEnd());
+        a = new Auction();
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgeBidContract(1, 1));
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgeDouble());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(false, a.isEnd());
+        a.bid(new BridgePass());
+        assertEquals(true, a.isEnd());
     }
 
     @Test
