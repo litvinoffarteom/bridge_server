@@ -1,16 +1,16 @@
 package com.bridge.bridge_server.common.bid;
 
-public class BidContract extends Bid implements Comparable<BidContract> {
+public class BridgeBidContract extends BridgeBid implements Comparable<BridgeBidContract> {
     private final int level, suit;
 
-    public BidContract(int level, int suit) {
+    public BridgeBidContract(int level, int suit) {
         this.level = level;
         this.suit = suit;
     }
 
     @Override
-    public int compareTo(BidContract other) {
-        return this.level * 5 + this.suit - this.level * 5 - this.suit;
+    public int compareTo(BridgeBidContract other) {
+        return this.level * 5 + this.suit - other.level * 5 - other.suit;
     }
 
     public Boolean isValid() {

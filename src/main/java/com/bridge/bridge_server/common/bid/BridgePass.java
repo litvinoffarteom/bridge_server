@@ -1,3 +1,3 @@
 package com.bridge.bridge_server.common.bid;
 
-public class Redouble extends Bid {}
+public class BridgePass extends BridgeBid {}

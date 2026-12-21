@@ -230,17 +230,6 @@ class Auction:
              return None
         return x[-1]
 
-    def last_bid(self, n=1) -> Bid | None:
-        """Возвращает ставку, стоящую на позиции n от конца
-
-        Args:
-            n (int, optional): Индекс с конца(начинается с 1). Defaults to 1.
-
-        Returns:
-            Bid | None: None, если такой заявки нет, в ином случае Bid
-        """
-        return self.bids[-n] if len(self.bids) >= n else None
-
     def bid_gt_last_contract(self, bid: BidContract) -> bool:
         """Больше ли контракт из аргумента, чем последний контракт
 
