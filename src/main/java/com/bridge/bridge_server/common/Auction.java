@@ -81,6 +81,8 @@ public class Auction {
         if(bid instanceof BridgeBidContract){
             BridgeBidContract contract = (BridgeBidContract)bid;
             if(!contract.isValid()) return false;
+            BridgeBidContract lastContract = this.lastContract();
+            if(lastContract == null) return true;
             return contract.compareTo(this.lastContract()) > 0;
         }
         return false;
