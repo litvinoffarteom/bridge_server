@@ -73,7 +73,8 @@ public class Contract {
             cost += (this.vul ? 750 : 500);
         else if (this.level == 7)
             cost += (this.vul ? 1500 : 1000);
-        else if (cost >= 100)
+        
+        if (cost >= 100)
             cost += (this.vul ? 500 : 300);
         else
             cost += 50;
