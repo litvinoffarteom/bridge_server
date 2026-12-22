@@ -43,6 +43,38 @@ public class ContractTest {
 
     // OVERTRICKS
 
+    @Test
+    public void testOvertricksPartscoreUndoubledNotVul() throws Exception {
+        assertEquals(90, new Contract(1, 1, 0, false).processCost(8));
+        assertEquals(110, new Contract(2, 0, 0, false).processCost(9));
+        assertEquals(130, new Contract(3, 1, 0, false).processCost(10));
+        assertEquals(150, new Contract(4, 0, 0, false).processCost(11));
+    }
+
+    @Test
+    public void testOvertricksPartscoreUndoubledVul() throws Exception {
+        assertEquals(90, new Contract(1, 1, 0, true).processCost(8));
+        assertEquals(110, new Contract(2, 0, 0, true).processCost(9));
+        assertEquals(130, new Contract(3, 1, 0, true).processCost(10));
+        assertEquals(150, new Contract(4, 0, 0, true).processCost(11));
+    }
+
+    @Test
+    public void testOvertricksGameUndoubledNotVul() throws Exception {
+        assertEquals(430, new Contract(3, 4, 0, false).processCost(10));
+        assertEquals(480, new Contract(4, 2, 0, false).processCost(12));
+        assertEquals(490, new Contract(4, 4, 0, false).processCost(12));
+        assertEquals(420, new Contract(5, 1, 0, false).processCost(12));
+    }
+
+    @Test
+    public void testOvertricksGameUndoubledVul() throws Exception {
+        assertEquals(630, new Contract(3, 4, 0, true).processCost(10));
+        assertEquals(680, new Contract(4, 2, 0, true).processCost(12));
+        assertEquals(690, new Contract(4, 4, 0, true).processCost(12));
+        assertEquals(620, new Contract(5, 1, 0, true).processCost(12));
+    }
+    
     // UNDERTRICKS
 
     @Test
