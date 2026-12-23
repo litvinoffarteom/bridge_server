@@ -11,8 +11,25 @@ import com.bridge.bridge_server.exception.BiddingEndException;
 import com.bridge.bridge_server.exception.BiddingException;
 
 public class Auction {
+    /**
+     * 0 - никто
+     * 1 - NORTH SOUTH
+     * 2 - EAST WEST
+     * 3 - все
+     */
+    private final int vul;
+    /**
+     * 0 - NORTH
+     * 1 - EAST
+     * 2 - SOUTH
+     * 3 - WEST
+     */
+    private final int first;
     private final ArrayList<BridgeBid> bids = new ArrayList<>();
-    public Auction(){}
+    public Auction(int first, int vul){
+        this.first = first;
+        this.vul = vul;
+    }
 
     /**
      * Проверка, закончился ли уже аукцион
@@ -36,8 +53,8 @@ public class Auction {
     }
 
     /**
-     * Определяет последнюю значащую заявку
-     * @return последняя значащая заявка или null, если нет
+     * Определяет последний заявленный контракт, без учета контры
+     * @return контракт или null, если нет
      */
     public BridgeBidContract lastContract(){
         for(int i = bids.size() - 1; i >= 0; i--){
@@ -49,12 +66,24 @@ public class Auction {
 
     /**
      * Определяет последнюю значащую заявку и возвращает её индекс
-     * @return индекс значащей заявки, или -1, если её нет
+     * @return индекс значащей заявки или -1, если её нет
      */
     public int lastCallIndex(){
         for(int i = bids.size() - 1; i >= 0; i--){
             BridgeBid bid = this.bids.get(i);
             if(!(bid instanceof BridgePass)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Определяет индекс последнего заявленного контракта, без учета контры
+     * @return индекс контракта или -1, если нет
+     */
+    public int lastContractIndex(){
+        for(int i = bids.size() - 1; i >= 0; i--){
+            BridgeBid bid = this.bids.get(i);
+            if(bid instanceof BridgeBidContract) return i;
         }
         return -1;
     }
@@ -87,6 +116,29 @@ public class Auction {
         }
         return false;
     }
+
+    public Pair<Integer, Contract> getWinnerIndexAndContract(){
+        if(!this.isEnd()) return null;
+        BridgeBidContract contract = this.lastContract();
+        BridgeBid call = this.lastCall();
+
+        int contractIndexInArray = this.lastContractIndex();
+        int contractWinnerIndex = (contractIndexInArray + this.first)%4;
+
+        int d = 0;
+
+        if(call instanceof BridgeDouble) d = 1;
+        if(call instanceof BridgeRedouble) d = 2;
+
+        boolean v = false;
+        if(this.vul == 3) v = true;
+        if(this.vul == 1 && contractWinnerIndex%2 == 0) v = true;
+        if(this.vul == 2 && contractWinnerIndex%2 != 0) v = true;
+
+        Contract result = new Contract(contract.getLevel(), contract.getSuit(), d, v);
+        return new Pair<>(contractWinnerIndex, result);
+    }
+
     /**
      * Сделать заявку
      * @param b заявка
@@ -97,5 +149,9 @@ public class Auction {
         if(this.isEnd()) throw new BiddingEndException();
         if(this.checkBid(b)) this.bids.add(b);
         else throw new BiddingException();
+    }
+
+    public int getFirst(){
+        return first;
     }
 }

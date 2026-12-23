@@ -14,10 +14,10 @@ public class BridgeBidContract extends BridgeBid implements Comparable<BridgeBid
     }
 
     public Boolean isValid() {
-        return this.level >= 0
-                && this.level <= 4
+        return this.level >= 1
+                && this.level <= 7
                 && this.suit >= 0
-                && this.suit <= 3;
+                && this.suit <= 4;
     }
 
     public int getLevel() {
