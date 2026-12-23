@@ -587,16 +587,14 @@ class AuctionTest {
         }
 
         /**
-         * Если все заявки — пасы, lastContract() == null, и метод бросает NPE
-         * на contract.getLevel(). Документируем текущее поведение.
+         * Если все заявки — пасы, lastContract() == null
          */
         @Test
-        @DisplayName("БАГ/документ: все пасы → NPE в getWinnerIndexAndContract")
         void allPasses_npe() throws Exception {
             Auction a = new Auction(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
-            assertThrows(NullPointerException.class, a::getWinnerIndexAndContract);
+            assertNull(a.getWinnerIndexAndContract());
         }
     }
 

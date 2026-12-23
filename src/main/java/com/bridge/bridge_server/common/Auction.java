@@ -120,6 +120,7 @@ public class Auction {
     public Pair<Integer, Contract> getWinnerIndexAndContract(){
         if(!this.isEnd()) return null;
         BridgeBidContract contract = this.lastContract();
+        if(contract == null) return null;
         BridgeBid call = this.lastCall();
 
         int contractIndexInArray = this.lastContractIndex();
