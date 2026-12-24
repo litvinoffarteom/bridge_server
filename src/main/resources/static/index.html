@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bridge</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">♠ <span>Bridge</span></div>
+    <div class="topbar-info">
+      <span id="room-label" class="chip hidden"></span>
+      <span id="vul-label" class="chip hidden"></span>
+      <button id="btn-leave" class="btn btn-ghost hidden" type="button">Leave</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby">
+        <h1>Play bridge</h1>
+        <p class="muted">Enter a name and start a deal right away, or open a room and invite friends.</p>
+
+        <label class="field">
+          <span>Your name</span>
+          <input id="input-name" type="text" maxlength="20" placeholder="Player" autocomplete="off">
+        </label>
+
+        <div class="lobby-actions">
+          <button id="btn-solo" class="btn btn-primary" type="button">Start a solo deal</button>
+          <button id="btn-create-room" class="btn" type="button">Create a room</button>
+        </div>
+
+        <div class="rooms">
+          <div class="rooms-head">
+            <h2>Open rooms</h2>
+            <button id="btn-refresh-rooms" class="btn btn-ghost" type="button">Refresh</button>
+          </div>
+          <ul id="room-list" class="room-list">
+            <li class="empty muted">No open rooms yet.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section id="screen-game" class="screen hidden">
+      <div id="banner" class="banner hidden"></div>
+
+      <div class="game">
+        <div class="table-area">
+          <div class="table-felt">
+            <div class="seat seat-north" id="seat-north"></div>
+            <div class="seat seat-west" id="seat-west"></div>
+            <div class="seat seat-east" id="seat-east"></div>
+            <div class="seat seat-south" id="seat-south"></div>
+
+            <div class="center">
+              <div id="trick-area" class="trick-area"></div>
+              <div id="center-info" class="center-info"></div>
+            </div>
+          </div>
+
+          <div id="dummy-area" class="dummy-area hidden">
+            <div class="dummy-head">
+              <span id="dummy-title" class="dummy-title">Dummy</span>
+            </div>
+            <div id="dummy-hand" class="hand dummy-hand"></div>
+          </div>
+
+          <div class="hand-area">
+            <div class="hand-head">
+              <span id="hand-title">Your hand</span>
+              <span id="turn-label" class="turn-label"></span>
+            </div>
+            <div id="my-hand" class="hand"></div>
+          </div>
+        </div>
+
+        <aside class="sidebar">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Auction</h2>
+              <span id="dealer-label" class="muted"></span>
+            </div>
+            <div id="auction-table" class="auction-table"></div>
+            <div id="bid-controls" class="bid-controls hidden">
+              <div id="bid-grid" class="bid-grid"></div>
+              <div class="bid-extra">
+                <button class="btn btn-small" data-bid="Pass" type="button">Pass</button>
+                <button class="btn btn-small" data-bid="X" type="button">Dbl</button>
+                <button class="btn btn-small" data-bid="XX" type="button">Rdbl</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Score</h2></div>
+            <div id="score-panel" class="score-panel"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Table log</h2></div>
+            <ol id="log" class="log"></ol>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Room</h2></div>
+            <div id="room-panel" class="room-panel"></div>
+          </div>        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

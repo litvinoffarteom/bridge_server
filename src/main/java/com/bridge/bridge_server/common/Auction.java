@@ -171,6 +171,16 @@ public class Auction {
     }
 
     /**
+     * Проверить, допустима ли заявка сейчас, не добавляя её в торговлю
+     * @param b проверяемая заявка
+     * @return true, если заявку можно сделать
+     */
+    public boolean canBid(BridgeBid b){
+        if (b == null || this.isEnd()) return false;
+        return this.checkBid(b);
+    }
+
+    /**
      * Сделать заявку
      * @param b заявка
      * @throws BiddingEndException аукцион закончился
