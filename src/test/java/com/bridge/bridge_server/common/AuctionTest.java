@@ -483,13 +483,7 @@ class AuctionTest {
             assertEquals(1, r.first());
         }
 
-        /**
-         * БАГ: contractWinnerIndex = contractIndexInArray + first — без % 4.
-         * Пример: first=2 (S), контракт на индексе 3 (E).
-         * Ожидается (2+3)%4 = 1 (E), а возвращается 3+2 = 5.
-         */
         @Test
-        @DisplayName("БАГ: индекс победителя может быть > 3 (нет % 4)")
         void bug_indexExceedsPlayerRange() throws Exception {
             // first=2(S)
             // Pass(S), Pass(W), Pass(N), 1C(E), Pass(S), Pass(W), Pass(N)

@@ -38,7 +38,9 @@ public class Auction {
     public boolean isEnd(){
         int size = this.bids.size();
         if (size < 4) return false;
-        return this.bids.stream().skip(size - 3).allMatch((BridgeBid p) -> p instanceof BridgePass);
+        return this.bids.get(size - 1).isPass() &&
+               this.bids.get(size - 2).isPass() &&
+               this.bids.get(size - 3).isPass();
     }
     /**
      * Определяет последнюю значащую заявку
@@ -47,7 +49,7 @@ public class Auction {
     public BridgeBid lastCall(){
         for(int i = bids.size() - 1; i >= 0; i--){
             BridgeBid bid = this.bids.get(i);
-            if(!(bid instanceof BridgePass)) return bid;
+            if(!bid.isPass()) return bid;
         }
         return null;
     }
@@ -59,7 +61,7 @@ public class Auction {
     public BridgeBidContract lastContract(){
         for(int i = bids.size() - 1; i >= 0; i--){
             BridgeBid bid = this.bids.get(i);
-            if(bid instanceof BridgeBidContract) return (BridgeBidContract)bid;
+            if(bid instanceof BridgeBidContract contract) return contract;
         }
         return null;
     }
@@ -71,7 +73,7 @@ public class Auction {
     public int lastCallIndex(){
         for(int i = bids.size() - 1; i >= 0; i--){
             BridgeBid bid = this.bids.get(i);
-            if(!(bid instanceof BridgePass)) return i;
+            if(!bid.isPass()) return i;
         }
         return -1;
     }
@@ -83,7 +85,7 @@ public class Auction {
     public int lastContractIndex(){
         for(int i = bids.size() - 1; i >= 0; i--){
             BridgeBid bid = this.bids.get(i);
-            if(bid instanceof BridgeBidContract) return i;
+            if(bid.isContract()) return i;
         }
         return -1;
     }
@@ -93,28 +95,26 @@ public class Auction {
      * @return да/нет
      */
     private boolean checkBid(BridgeBid bid){
-        if(bid instanceof BridgePass) return true;
-        if(bid instanceof BridgeDouble){
-            if(!(this.lastCall() instanceof BridgeBidContract))return false;
-            int index = this.lastCallIndex();
-            int size = this.bids.size();
-            return (size - index - 1)%2 == 0;
-        }
+        return switch(bid){
+            case BridgePass _ -> true;
+            case BridgeDouble _ -> this.lastCall() instanceof BridgeBidContract
+                    && this.isOpponentTurn();
+            case BridgeRedouble _ -> this.lastCall() instanceof BridgeDouble
+                    && this.isOpponentTurn();
+            case BridgeBidContract contract -> {
+                BridgeBidContract lastContract = this.lastContract();
+                yield contract.isValid()
+                        && (lastContract == null || contract.compareTo(lastContract) > 0);
+            }
+        };
+    }
 
-        if(bid instanceof BridgeRedouble){
-            if(!(this.lastCall() instanceof BridgeDouble))return false;
-            int index = this.lastCallIndex();
-            int size = this.bids.size();
-            return (size - index - 1)%2 == 0;
-        }
-        if(bid instanceof BridgeBidContract){
-            BridgeBidContract contract = (BridgeBidContract)bid;
-            if(!contract.isValid()) return false;
-            BridgeBidContract lastContract = this.lastContract();
-            if(lastContract == null) return true;
-            return contract.compareTo(this.lastContract()) > 0;
-        }
-        return false;
+    /**
+     * Контра и реконтра допустимы только от противника того,
+     * кто сделал последнюю значащую заявку
+     */
+    private boolean isOpponentTurn(){
+        return (this.bids.size() - this.lastCallIndex() - 1)%2 == 0;
     }
 
     /**
@@ -151,8 +151,8 @@ public class Auction {
 
         int d = 0;
 
-        if(call instanceof BridgeDouble) d = 1;
-        if(call instanceof BridgeRedouble) d = 2;
+        if(call != null && call.isDouble()) d = 1;
+        if(call != null && call.isRedouble()) d = 2;
 
         boolean v = false;
         if(this.vul == 3) v = true;

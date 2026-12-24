@@ -1,3 +1,8 @@
 package com.bridge.bridge_server.common.bid;
 
-public class BridgeDouble extends BridgeBid {}
+public record BridgeDouble() implements BridgeBid {
+    @Override
+    public String toString() {
+        return "X";
+    }
+}
