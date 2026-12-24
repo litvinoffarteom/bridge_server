@@ -117,6 +117,7 @@ public class Auction {
         return (this.bids.size() - this.lastCallIndex() - 1)%2 == 0;
     }
 
+
     /**
      * Индекс игрока, который впервые назвал масть последнего контракта (декларант)
      * @param contract последний контракт
@@ -140,7 +141,7 @@ public class Auction {
      * @return индекс декларанта и контракт или null, если торговля не закончена
      *         либо все заявки — пасы
      */
-    public Pair<Integer, Contract> getWinnerIndexAndContract(){
+    public Pair<Integer, Contract> getDeclarerIndexAndContract(){
         if(!this.isEnd()) return null;
         BridgeBidContract contract = this.lastContract();
         if(contract == null) return null;
@@ -177,5 +178,13 @@ public class Auction {
 
     public int getFirst(){
         return first;
+    }
+    
+    public int getVul() {
+        return vul;
+    }
+
+    public ArrayList<BridgeBid> getBids() {
+        return bids;
     }
 }

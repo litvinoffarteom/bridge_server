@@ -470,7 +470,7 @@ class AuctionTest {
             Auction a = new Auction(0, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(0, r.first());
             assertNotNull(r.second());
         }
@@ -479,7 +479,7 @@ class AuctionTest {
             // first=1(E): 1C(E), Pass, Pass, Pass → победитель E (1)
             Auction a = new Auction(1, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(1, r.first());
         }
 
@@ -498,7 +498,7 @@ class AuctionTest {
             a.bid(pass());      // N
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(1, r.first(),
                 "Индекс победителя должен быть в 0..3 (EAST=1), получено " + r.first());
         }
@@ -521,7 +521,7 @@ class AuctionTest {
             a.bid(pass());      // W
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(0, r.first(),
                 "Ожидается NORTH (0), получено " + r.first());
         }
@@ -540,7 +540,7 @@ class AuctionTest {
             a.bid(pass());      // N
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(1, r.first(),
                 "Ожидается EAST (1), получено " + r.first());
         }
@@ -548,14 +548,14 @@ class AuctionTest {
         @Test void vulNone() throws Exception {
             Auction a = new Auction(0, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
         }
 
         @Test void vulAll() throws Exception {
             Auction a = new Auction(0, 3);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
         }
 
@@ -565,7 +565,7 @@ class AuctionTest {
             a.bid(bid(1, C)); a.bid(dbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
             // doubleLevel=1, но проверить без геттеров Contract нельзя
         }
@@ -576,7 +576,7 @@ class AuctionTest {
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
         }
 
@@ -588,7 +588,7 @@ class AuctionTest {
             Auction a = new Auction(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
-            assertNull(a.getWinnerIndexAndContract());
+            assertNull(a.getDeclarerIndexAndContract());
         }
 
         /**
@@ -609,7 +609,7 @@ class AuctionTest {
             a.bid(pass());      // W
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(2, r.first(), "Декларант — SOUTH (2)");
         }
 
@@ -625,7 +625,7 @@ class AuctionTest {
             a.bid(pass());      // W
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(2, r.first(), "Декларант — SOUTH (2)");
         }
 
@@ -647,7 +647,7 @@ class AuctionTest {
             a.bid(pass());      // W
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(0, r.first(), "Декларант — NORTH (0)");
         }
 
@@ -661,7 +661,7 @@ class AuctionTest {
             a.bid(pass());      // N
             assertTrue(a.isEnd());
 
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(1, r.first(), "Декларант — EAST (1)");
         }
     }
@@ -739,7 +739,7 @@ class AuctionTest {
             a.bid(pass());          // E
             assertTrue(a.isEnd());
             assertEquals(1, a.lastContractIndex()); // S на индексе 1
-            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             // S = (1 + 1) % 4 = 2
             assertEquals(2, r.first());
         }
