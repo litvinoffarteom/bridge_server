@@ -28,9 +28,19 @@ public class Trick {
      */
     private final Card[] cards = new Card[] { null, null, null, null };
 
-    public Trick(int first) {
+    private Trick(int first) {
         this.first = first;
         this.current = first;
+    }
+
+    /**
+     * Создать взятку
+     * @param first индекс первого ходящего
+     * @return новая взятка
+     */
+    public static Trick Trick_of(int first){
+        if(first < 0 || first > 3) throw new IllegalArgumentException("first must be in [0, 3]");
+        return new Trick(first);
     }
 
     /**

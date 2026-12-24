@@ -5,9 +5,14 @@ package com.bridge.bridge_server.common;
 public class Card {
     private final int cost, suit;
     
-    public Card(int cost, int suit){
+    private Card(int cost, int suit){
         this.cost = cost;
         this.suit = suit;
+    }
+    public static Card Card_of(int cost, int suit){
+        if(cost < 2 || cost > 14) throw new IllegalArgumentException("cost must be in [2, 14]");
+        if(suit < 0 || suit > 3) throw new IllegalArgumentException("suit must be in [0, 3]");
+        return new Card(cost, suit);
     }
     @Override
     public String toString(){

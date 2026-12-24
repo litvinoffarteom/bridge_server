@@ -26,9 +26,15 @@ public class Auction {
      */
     private final int first;
     private final ArrayList<BridgeBid> bids = new ArrayList<>();
-    public Auction(int first, int vul){
+    private Auction(int first, int vul){
         this.first = first;
         this.vul = vul;
+    }
+
+    public static Auction Auction_of(int first, int vul){
+        if(first < 0 || first > 3) throw new IllegalArgumentException("first must be in [0, 3]");
+        if(vul < 0 || vul > 3) throw new IllegalArgumentException("vul must be in [0, 3]");
+        return new Auction(first, vul);
     }
 
     /**
@@ -160,7 +166,7 @@ public class Auction {
         if(this.vul == 1 && contractWinnerIndex%2 == 0) v = true;
         if(this.vul == 2 && contractWinnerIndex%2 != 0) v = true;
 
-        Contract result = new Contract(contract.getLevel(), contract.getSuit(), d, v);
+        Contract result = Contract.Contract_of(contract.getLevel(), contract.getSuit(), d, v);
         return new Pair<>(contractWinnerIndex, result);
     }
 

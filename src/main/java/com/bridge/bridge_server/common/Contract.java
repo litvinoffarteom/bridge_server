@@ -6,14 +6,51 @@ import com.bridge.bridge_server.exception.DoubleValueException;
 import com.bridge.bridge_server.exception.TrickCountException;
 
 public class Contract {
-    private final int level, suit, doubleStatus;
+    /**
+     * Уровень контракта (1-7)
+     */
+    private final int level;
+    /**
+     * 0 - Clubs, 1 - Diamonds, 2 - Hearts, 3 - Spades, 4 - No Trump
+     */
+    private final int suit; 
+    /**
+     * 0 - не doubled, 1 - doubled, 2 - redoubled
+     */
+    private final int doubleStatus;
+    /**
+     * 0 - не уязвим, 1 - уязвим
+     */
     private final Boolean vul;
 
-    public Contract(int level, int suit, int doubleStatus, Boolean vul) {
+    /**
+     * Конструктор контракта
+     * @param level уровень контракта
+     * @param suit масть контракта
+     * @param doubleStatus статус контры
+     * @param vul уязвимость
+     */
+    private Contract(int level, int suit, int doubleStatus, Boolean vul) {
         this.level = level;
         this.suit = suit;
         this.doubleStatus = doubleStatus;
         this.vul = vul;
+    }
+
+
+    /**
+     * Создать контракт
+     * @param level уровень контракта
+     * @param suit масть контракта
+     * @param doubleStatus статус контры
+     * @param vul уязвимость
+     * @return новый контракт
+     */
+    public static Contract Contract_of(int level, int suit, int doubleStatus, Boolean vul) {
+        if(level < 1 || level > 7) throw new IllegalArgumentException("level must be in [1, 7]");
+        if(suit < 0 || suit > 4) throw new IllegalArgumentException("suit must be in [0, 4]");
+        if(doubleStatus < 0 || doubleStatus > 2) throw new IllegalArgumentException("doubleStatus must be in [0, 2]");
+        return new Contract(level, suit, doubleStatus, vul);
     }
 
     /**

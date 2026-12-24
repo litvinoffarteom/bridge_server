@@ -31,10 +31,10 @@ class AuctionTest {
     @DisplayName("Конструктор")
     class ConstructorTests {
         @Test void firstStored_allPositions() {
-            assertEquals(0, new Auction(0, 0).getFirst());
-            assertEquals(1, new Auction(1, 0).getFirst());
-            assertEquals(2, new Auction(2, 0).getFirst());
-            assertEquals(3, new Auction(3, 0).getFirst());
+            assertEquals(0, Auction.Auction_of(0, 0).getFirst());
+            assertEquals(1, Auction.Auction_of(1, 0).getFirst());
+            assertEquals(2, Auction.Auction_of(2, 0).getFirst());
+            assertEquals(3, Auction.Auction_of(3, 0).getFirst());
         }
     }
 
@@ -46,31 +46,31 @@ class AuctionTest {
     class IsEndTests {
 
         @Test void empty_false() {
-            assertFalse(new Auction(0, 0).isEnd());
+            assertFalse(Auction.Auction_of(0, 0).isEnd());
         }
 
         @Test void oneBid_false() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass());
             assertFalse(a.isEnd());
         }
 
         @Test void threePasses_false() throws Exception {
             // 3 паса — ещё не конец, можно торговаться
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertFalse(a.isEnd());
         }
 
         @Test void fourPassesAtStart_true() throws Exception {
             // "passed out" — 4 паса подряд
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
         }
 
         @Test void contractThen3Passes_true() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
@@ -78,14 +78,14 @@ class AuctionTest {
 
         @Test void threePassesThenContract_false() throws Exception {
             // 3 паса + заявка — аукцион продолжается
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             a.bid(bid(1, C));
             assertFalse(a.isEnd());
         }
 
         @Test void twoPassesContract3Passes_true() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass());
             a.bid(bid(1, C));
             a.bid(pass()); a.bid(pass()); a.bid(pass());
@@ -93,28 +93,28 @@ class AuctionTest {
         }
 
         @Test void contractDouble3Passes_true() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
         }
 
         @Test void contractDoubleRedouble3Passes_true() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
         }
 
         @Test void contractDoubleRedouble2Passes_false() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl());
             a.bid(pass()); a.bid(pass());
             assertFalse(a.isEnd());
         }
 
         @Test void contractThen2Passes_false() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass());
             assertFalse(a.isEnd());
         }
@@ -128,17 +128,17 @@ class AuctionTest {
     class LastTests {
 
         @Test void lastCall_empty_null() {
-            assertNull(new Auction(0, 0).lastCall());
+            assertNull(Auction.Auction_of(0, 0).lastCall());
         }
 
         @Test void lastCall_onlyPasses_null() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertNull(a.lastCall());
         }
 
         @Test void lastCall_returnsContract() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass());
             BridgeBid last = a.lastCall();
@@ -147,29 +147,29 @@ class AuctionTest {
         }
 
         @Test void lastCall_returnsDouble() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(pass());
             assertInstanceOf(BridgeDouble.class, a.lastCall());
         }
 
         @Test void lastCall_returnsRedouble() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl()); a.bid(pass());
             assertInstanceOf(BridgeRedouble.class, a.lastCall());
         }
 
         @Test void lastContract_empty_null() {
-            assertNull(new Auction(0, 0).lastContract());
+            assertNull(Auction.Auction_of(0, 0).lastContract());
         }
 
         @Test void lastContract_onlyPasses_null() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass());
             assertNull(a.lastContract());
         }
 
         @Test void lastContract_ignoresDoubleAndPass() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(pass());
@@ -180,7 +180,7 @@ class AuctionTest {
         }
 
         @Test void lastContract_highestWins() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(bid(1, D));
             a.bid(bid(2, H));
@@ -190,17 +190,17 @@ class AuctionTest {
         }
 
         @Test void lastCallIndex_empty_minusOne() {
-            assertEquals(-1, new Auction(0, 0).lastCallIndex());
+            assertEquals(-1, Auction.Auction_of(0, 0).lastCallIndex());
         }
 
         @Test void lastCallIndex_onlyPasses_minusOne() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass());
             assertEquals(-1, a.lastCallIndex());
         }
 
         @Test void lastCallIndex_correct() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass());
             a.bid(bid(1, C));
             a.bid(pass());
@@ -208,7 +208,7 @@ class AuctionTest {
         }
 
         @Test void lastCallIndex_doubleIndex() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));   // 0
             a.bid(dbl());       // 1
             a.bid(pass());      // 2
@@ -216,17 +216,17 @@ class AuctionTest {
         }
 
         @Test void lastContractIndex_empty_minusOne() {
-            assertEquals(-1, new Auction(0, 0).lastContractIndex());
+            assertEquals(-1, Auction.Auction_of(0, 0).lastContractIndex());
         }
 
         @Test void lastContractIndex_onlyPasses_minusOne() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass());
             assertEquals(-1, a.lastContractIndex());
         }
 
         @Test void lastContractIndex_skipsDoubleAndPass() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));   // 0
             a.bid(dbl());       // 1
             a.bid(bid(2, H));   // 2
@@ -243,14 +243,14 @@ class AuctionTest {
     class BidPassTests {
 
         @Test void passAlwaysValid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             assertDoesNotThrow(() -> a.bid(pass()));
             assertDoesNotThrow(() -> a.bid(pass()));
             assertDoesNotThrow(() -> a.bid(pass()));
         }
 
         @Test void bidAfterEnded_throwing() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
             assertThrows(BiddingEndException.class, () -> a.bid(pass()));
@@ -266,64 +266,64 @@ class AuctionTest {
     class BidContractTests {
 
         @Test void firstContract_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             assertDoesNotThrow(() -> a.bid(bid(1, C)));
         }
 
         @Test void higherLevelHigherSuit_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(pass());
             assertDoesNotThrow(() -> a.bid(bid(1, D)));
         }
 
         @Test void higherLevelLowerSuit_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(2, NT)); a.bid(pass());
             assertDoesNotThrow(() -> a.bid(bid(3, C)));
         }
 
         @Test void sameLevelHigherSuit_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, H)); a.bid(pass());
             assertDoesNotThrow(() -> a.bid(bid(1, S)));
         }
 
         @Test void lowerLevel_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(2, H)); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(bid(1, C)));
         }
 
         @Test void sameContract_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(bid(1, C)));
         }
 
         @Test void sameLevelLowerSuit_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, D)); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(bid(1, C)));
         }
 
         @Test void invalidLevelZero_throws() {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             assertThrows(BiddingException.class, () -> a.bid(bid(0, C)));
         }
 
         @Test void invalidLevelEight_throws() {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             assertThrows(BiddingException.class, () -> a.bid(bid(8, C)));
         }
 
         @Test void sevenNT_isMax_allowed() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(7, S)); a.bid(pass());
             assertDoesNotThrow(() -> a.bid(bid(7, NT)));
         }
 
         @Test void anythingAfterSevenNT_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(7, NT)); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(bid(7, NT)));
             assertThrows(BiddingException.class, () -> a.bid(bid(7, S)));
@@ -338,26 +338,26 @@ class AuctionTest {
     class BidDoubleTests {
 
         @Test void doubleWithoutContract_throws() {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             assertThrows(BiddingException.class, () -> a.bid(dbl()));
         }
 
         @Test void doubleAfterPassesWithoutContract_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(dbl()));
         }
 
         @Test void doubleByOpponent_valid() throws Exception {
             // first=0(N): 1C(N) → Double(E)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             assertDoesNotThrow(() -> a.bid(dbl()));
         }
 
         @Test void doubleByPartner_throws() throws Exception {
             // 1C(N), Pass(E), теперь S (партнёр N) пытается контрить
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(dbl()));
@@ -365,7 +365,7 @@ class AuctionTest {
 
         @Test void doubleAfterPassesByOpponent_valid() throws Exception {
             // 1C(N), Pass(E), Pass(S), теперь W — оппонент N — может контрить
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass());
             a.bid(pass());
@@ -373,7 +373,7 @@ class AuctionTest {
         }
 
         @Test void doubleAfterDouble_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(pass());
@@ -381,7 +381,7 @@ class AuctionTest {
         }
 
         @Test void doubleAfterRedouble_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(rdbl());
@@ -391,7 +391,7 @@ class AuctionTest {
 
         @Test void doubleAfterHigherContract_valid() throws Exception {
             // 1C(N), Dbl(E), 1D(S) — W может контрить 1D (оппонент S)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(bid(1, D));
@@ -400,7 +400,7 @@ class AuctionTest {
 
         @Test void doubleInPassedOutStart_throws() throws Exception {
             // Pass, Pass, Pass — контрить нечего
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(dbl()));
         }
@@ -411,14 +411,14 @@ class AuctionTest {
     class BidRedoubleTests {
 
         @Test void redoubleWithoutDouble_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             assertThrows(BiddingException.class, () -> a.bid(rdbl()));
         }
 
         @Test void redoubleAfterDoubleByPartner_throws() throws Exception {
             // 1C(N), Dbl(E), Pass(S) — W (партнёр E) не может реконтрить
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(pass());
@@ -427,7 +427,7 @@ class AuctionTest {
 
         @Test void redoubleByOpponentOfDoubler_valid() throws Exception {
             // 1C(N), Dbl(E), теперь S (оппонент E) может реконтрить
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             assertDoesNotThrow(() -> a.bid(rdbl()));
@@ -435,7 +435,7 @@ class AuctionTest {
 
         @Test void redoubleAfterTwoPasses_valid() throws Exception {
             // 1C(N), Dbl(E), Pass(S), Pass(W), теперь N — оппонент E — реконтрит
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(pass());
@@ -444,7 +444,7 @@ class AuctionTest {
         }
 
         @Test void redoubleAfterRedouble_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl());
             a.bid(pass());
             assertThrows(BiddingException.class, () -> a.bid(rdbl()));
@@ -452,7 +452,7 @@ class AuctionTest {
 
         @Test void redoubleAfterHigherContract_throws() throws Exception {
             // 1C(N), Dbl(E), 1D(S) — реконтрить нельзя (последняя заявка — контракт)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(bid(1, D));
             assertThrows(BiddingException.class, () -> a.bid(rdbl()));
         }
@@ -467,7 +467,7 @@ class AuctionTest {
 
         @Test void typical_firstZero() throws Exception {
             // 1C(N), Pass, Pass, Pass → победитель N (0)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
             Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
@@ -477,7 +477,7 @@ class AuctionTest {
 
         @Test void typical_firstOne() throws Exception {
             // first=1(E): 1C(E), Pass, Pass, Pass → победитель E (1)
-            Auction a = new Auction(1, 0);
+            Auction a = Auction.Auction_of(1, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
             Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertEquals(1, r.first());
@@ -488,7 +488,7 @@ class AuctionTest {
             // first=2(S)
             // Pass(S), Pass(W), Pass(N), 1C(E), Pass(S), Pass(W), Pass(N)
             // Победитель должен быть EAST (1) = (2 + 3) % 4
-            Auction a = new Auction(2, 0);
+            Auction a = Auction.Auction_of(2, 0);
             a.bid(pass());      // S
             a.bid(pass());      // W
             a.bid(pass());      // N
@@ -512,7 +512,7 @@ class AuctionTest {
             //   bids[0]=P(S), bids[1]=P(W), bids[2]=1C(N), bids[3]=P(E),
             //   bids[4]=P(S), bids[5]=P(W) — последние 3 паса: E,S,W → isEnd=true
             // Победитель: N = (2 + 2) % 4 = 0
-            Auction a = new Auction(2, 0);
+            Auction a = Auction.Auction_of(2, 0);
             a.bid(pass());      // S
             a.bid(pass());      // W
             a.bid(bid(1, C));   // N — контракт на индексе 2
@@ -531,7 +531,7 @@ class AuctionTest {
         void bug_first3_indexFive() throws Exception {
             // first=3(W): P(W), P(N), 1C(E), P(S), P(W), P(N) → isEnd
             // Победитель: (3 + 2) % 4 = 1 (E)
-            Auction a = new Auction(3, 0);
+            Auction a = Auction.Auction_of(3, 0);
             a.bid(pass());      // W
             a.bid(pass());      // N
             a.bid(bid(1, C));   // E
@@ -546,14 +546,14 @@ class AuctionTest {
         }
 
         @Test void vulNone() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
             Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
         }
 
         @Test void vulAll() throws Exception {
-            Auction a = new Auction(0, 3);
+            Auction a = Auction.Auction_of(0, 3);
             a.bid(bid(1, C)); a.bid(pass()); a.bid(pass()); a.bid(pass());
             Pair<Integer, Contract> r = a.getDeclarerIndexAndContract();
             assertNotNull(r.second());
@@ -561,7 +561,7 @@ class AuctionTest {
 
         @Test void doubleDetected() throws Exception {
             // 1C(N), Dbl(E), P(S), P(W), P(N)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
@@ -572,7 +572,7 @@ class AuctionTest {
 
         @Test void redoubleDetected() throws Exception {
             // 1C(N), Dbl(E), Rdbl(S), P(W), P(N), P(E)
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C)); a.bid(dbl()); a.bid(rdbl());
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
@@ -585,7 +585,7 @@ class AuctionTest {
          */
         @Test
         void allPasses_npe() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass()); a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
             assertNull(a.getDeclarerIndexAndContract());
@@ -598,7 +598,7 @@ class AuctionTest {
          */
         @Test
         void declarer_isPartnerWhoNamedSuitFirst() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(pass());      // N
             a.bid(pass());      // E
             a.bid(bid(1, S));   // S
@@ -616,7 +616,7 @@ class AuctionTest {
         @Test
         void declarer_isPartnerWhoNamedSuitFirst_firstTwo() throws Exception {
             // first=2(S): 1H(S), P(W), 2H(N), P(E), P(S), P(W)
-            Auction a = new Auction(2, 0);
+            Auction a = Auction.Auction_of(2, 0);
             a.bid(bid(1, H));   // S
             a.bid(pass());      // W
             a.bid(bid(2, H));   // N
@@ -637,7 +637,7 @@ class AuctionTest {
          */
         @Test
         void declarer_skipsOpponentWhoNamedSuitFirst() throws Exception {
-            Auction a = new Auction(1, 0);
+            Auction a = Auction.Auction_of(1, 0);
             a.bid(bid(1, H));   // E — контракт противника
             a.bid(pass());      // S
             a.bid(pass());      // W
@@ -654,7 +654,7 @@ class AuctionTest {
         @Test
         void declarer_ntNamedOnce() throws Exception {
             // first=1(E): 1NT(E), P(S), P(W), P(N)
-            Auction a = new Auction(1, 0);
+            Auction a = Auction.Auction_of(1, 0);
             a.bid(bid(1, NT));  // E
             a.bid(pass());      // S
             a.bid(pass());      // W
@@ -675,7 +675,7 @@ class AuctionTest {
 
         @Test
         void fullAuction_bidSequence_preserved() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass());
             a.bid(bid(1, H));
@@ -694,7 +694,7 @@ class AuctionTest {
 
         @Test
         void auctionEndsAfter3Passes_postEndBid_throws() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(pass()); a.bid(pass()); a.bid(pass());
             assertTrue(a.isEnd());
@@ -703,7 +703,7 @@ class AuctionTest {
 
         @Test
         void doubleDoesNotChangeLastContract() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             assertEquals(1, a.lastContract().getLevel());
@@ -712,7 +712,7 @@ class AuctionTest {
 
         @Test
         void higherBidAfterDouble_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             assertDoesNotThrow(() -> a.bid(bid(1, H)));
@@ -720,7 +720,7 @@ class AuctionTest {
 
         @Test
         void higherBidAfterRedouble_valid() throws Exception {
-            Auction a = new Auction(0, 0);
+            Auction a = Auction.Auction_of(0, 0);
             a.bid(bid(1, C));
             a.bid(dbl());
             a.bid(rdbl());
@@ -731,7 +731,7 @@ class AuctionTest {
         @Test
         void first1_fullSequence() throws Exception {
             // first=1(E)
-            Auction a = new Auction(1, 0);
+            Auction a = Auction.Auction_of(1, 0);
             a.bid(pass());          // E
             a.bid(bid(1, H));       // S
             a.bid(pass());          // W
