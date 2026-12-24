@@ -596,6 +596,80 @@ class AuctionTest {
             assertTrue(a.isEnd());
             assertNull(a.getWinnerIndexAndContract());
         }
+
+        /**
+         * Декларант — игрок, который назвал масть контракта ПЕРВЫМ,
+         * а не тот, кто сделал последнюю заявку в этой масти.
+         * P(N), P(E), 1S(S), P(W), 2S(N), P(E), P(S), P(W)
+         */
+        @Test
+        void declarer_isPartnerWhoNamedSuitFirst() throws Exception {
+            Auction a = new Auction(0, 0);
+            a.bid(pass());      // N
+            a.bid(pass());      // E
+            a.bid(bid(1, S));   // S
+            a.bid(pass());      // W
+            a.bid(bid(2, S));   // N — последний контракт, но пики первым назвал S
+            a.bid(pass());      // E
+            a.bid(pass());      // S
+            a.bid(pass());      // W
+            assertTrue(a.isEnd());
+
+            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            assertEquals(2, r.first(), "Декларант — SOUTH (2)");
+        }
+
+        @Test
+        void declarer_isPartnerWhoNamedSuitFirst_firstTwo() throws Exception {
+            // first=2(S): 1H(S), P(W), 2H(N), P(E), P(S), P(W)
+            Auction a = new Auction(2, 0);
+            a.bid(bid(1, H));   // S
+            a.bid(pass());      // W
+            a.bid(bid(2, H));   // N
+            a.bid(pass());      // E
+            a.bid(pass());      // S
+            a.bid(pass());      // W
+            assertTrue(a.isEnd());
+
+            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            assertEquals(2, r.first(), "Декларант — SOUTH (2)");
+        }
+
+        /**
+         * Масть контракта первым назвал противник, поэтому декларантом
+         * становится игрок пары-победителя.
+         * first=1(E): 1H(E) — противник; P(S); P(W); 2H(N) — побеждает пара N/S;
+         * масть H у пары первым назвал N → декларант N (0).
+         */
+        @Test
+        void declarer_skipsOpponentWhoNamedSuitFirst() throws Exception {
+            Auction a = new Auction(1, 0);
+            a.bid(bid(1, H));   // E — контракт противника
+            a.bid(pass());      // S
+            a.bid(pass());      // W
+            a.bid(bid(2, H));   // N
+            a.bid(pass());      // E
+            a.bid(pass());      // S
+            a.bid(pass());      // W
+            assertTrue(a.isEnd());
+
+            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            assertEquals(0, r.first(), "Декларант — NORTH (0)");
+        }
+
+        @Test
+        void declarer_ntNamedOnce() throws Exception {
+            // first=1(E): 1NT(E), P(S), P(W), P(N)
+            Auction a = new Auction(1, 0);
+            a.bid(bid(1, NT));  // E
+            a.bid(pass());      // S
+            a.bid(pass());      // W
+            a.bid(pass());      // N
+            assertTrue(a.isEnd());
+
+            Pair<Integer, Contract> r = a.getWinnerIndexAndContract();
+            assertEquals(1, r.first(), "Декларант — EAST (1)");
+        }
     }
 
     // ============================================================

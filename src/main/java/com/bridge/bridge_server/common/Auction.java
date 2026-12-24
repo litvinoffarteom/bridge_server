@@ -117,14 +117,37 @@ public class Auction {
         return false;
     }
 
+    /**
+     * Индекс игрока, который впервые назвал масть последнего контракта (декларант)
+     * @param contract последний контракт
+     * @return индекс декларанта или -1, если заявка не найдена
+     */
+    private int declarerIndex(BridgeBidContract contract){
+        int winnerPairParity = ((this.lastContractIndex() + this.first)%4)%2;
+        for(int i = 0; i < this.bids.size(); i++){
+            BridgeBid bid = this.bids.get(i);
+            if(bid instanceof BridgeBidContract c && c.getSuit() == contract.getSuit()){
+                int player = (i + this.first)%4;
+                // масть могла первым назвать и противник — декларант только из пары победителя
+                if(player%2 == winnerPairParity) return player;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Определяет победившую пару и её итоговый контракт
+     * @return индекс декларанта и контракт или null, если торговля не закончена
+     *         либо все заявки — пасы
+     */
     public Pair<Integer, Contract> getWinnerIndexAndContract(){
         if(!this.isEnd()) return null;
         BridgeBidContract contract = this.lastContract();
         if(contract == null) return null;
         BridgeBid call = this.lastCall();
 
-        int contractIndexInArray = this.lastContractIndex();
-        int contractWinnerIndex = (contractIndexInArray + this.first)%4;
+        int contractWinnerIndex = this.declarerIndex(contract);
+        if(contractWinnerIndex < 0) return null;
 
         int d = 0;
 
