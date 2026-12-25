@@ -10,7 +10,11 @@ const state = {
   game: null,
   busy: false,
   errorTimer: null,
-  lastVersion: null
+  lastVersion: null,
+  lastTrickKey: null,
+  collectingTrickKey: null,
+  hasRenderedTrickState: false,
+  showLastTrick: false
 };
 
 /* ---------- api ---------- */
@@ -285,13 +289,40 @@ function tag(text, className) {
 
 function renderCenter(game) {
   const area = document.getElementById('trick-area');
-  area.innerHTML = '';
   const info = document.getElementById('center-info');
   info.innerHTML = '';
 
   const trick = game.trick;
-  if (trick) {
-    for (const played of trick.cards) {
+  const lastTrick = game.lastTrick;
+  const lastTrickKey = lastTrick
+    ? [lastTrick.leader, lastTrick.winner, ...lastTrick.cards.map(c => c.seat + ':' + c.card.cost + ':' + c.card.suit)].join('|')
+    : null;
+
+  const isCollecting = area.classList.contains('collecting')
+    && state.collectingTrickKey === lastTrickKey
+    && !state.showLastTrick;
+  if (!isCollecting) {
+    area.innerHTML = '';
+    area.classList.remove('collecting');
+    state.collectingTrickKey = null;
+  }
+
+  const previousTrickKey = state.lastTrickKey;
+  const isNewTrick = state.hasRenderedTrickState && lastTrickKey !== previousTrickKey;
+  if (isNewTrick) {
+    state.showLastTrick = false;
+  }
+  state.lastTrickKey = lastTrickKey;
+  state.hasRenderedTrickState = true;
+
+  const hasCurrentCards = trick && trick.cards.length > 0;
+  const shouldAnimate = isNewTrick && lastTrick && !state.showLastTrick;
+  const displayedTrick = shouldAnimate
+    ? lastTrick
+    : (state.showLastTrick || game.phase === 'FINISHED' ? lastTrick : (hasCurrentCards ? trick : null));
+
+  if (displayedTrick && !isCollecting) {
+    for (const played of displayedTrick.cards) {
       const slot = document.createElement('div');
       slot.className = 'trick-slot ' + played.seat.toLowerCase();
 
@@ -306,28 +337,85 @@ function renderCenter(game) {
       slot.appendChild(label);
       area.appendChild(slot);
     }
-  } else if (game.lastTrick) {
-    const note = document.createElement('div');
-    note.className = 'slot-seat';
-    note.textContent = 'Last trick';
-    area.appendChild(note);
   }
+
+  if (shouldAnimate && !isCollecting) animateTrickCollection(area, lastTrick);
 
   if (game.phase === 'LOBBY') {
     info.innerHTML = '<strong>Waiting to start</strong>';
-    return;
-  }
-
-  if (game.phase === 'FINISHED') {
+  } else if (game.phase === 'FINISHED') {
     info.innerHTML = '<strong>' + escapeHtml(game.result || 'Deal finished') + '</strong>';
-    return;
+  } else if (game.play) {
+    info.innerHTML =
+      '<strong>' + escapeHtml(game.play.contract) + '</strong> by ' + escapeHtml(game.play.declarer)// +
+      //'<br>Declarer ' + game.play.declarerTricks + ' · Defenders ' + game.play.defenderTricks;
   }
 
-  if (game.play) {
-    info.innerHTML =
-      '<strong>' + escapeHtml(game.play.contract) + '</strong> by ' + escapeHtml(game.play.declarer) +
-      '<br>Declarer ' + game.play.declarerTricks + ' · Defenders ' + game.play.defenderTricks;
+  if (lastTrick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-small last-trick-button';
+    button.textContent = state.showLastTrick && (game.phase !== 'FINISHED')
+      ? 'Back'
+      : 'View';
+    button.addEventListener('click', () => {
+      state.showLastTrick = !state.showLastTrick;
+      renderCenter(state.game);
+    });
+    info.appendChild(button);
   }
+}
+
+function animateTrickCollection(area, trick) {
+
+  const cards = Array.from(area.querySelectorAll('.trick-slot .card'));
+  const winner = document.querySelector('#seat-' + trick.winner.toLowerCase() + ' .seat-card');
+  if (cards.length !== trick.cards.length || !winner || typeof cards[0].animate !== 'function') return;
+
+  const winnerBounds = winner.getBoundingClientRect();
+  const targetX = winnerBounds.left + winnerBounds.width / 2;
+  const targetY = winnerBounds.top + winnerBounds.height / 2;
+  const areaBounds = area.getBoundingClientRect();
+  const stackX = areaBounds.left + areaBounds.width / 2;
+  const stackY = areaBounds.top + areaBounds.height / 2;
+  const duration = 1100;
+  const delay = 250;
+  const key = trickKey(trick);
+
+  area.classList.add('collecting');
+  state.collectingTrickKey = key;
+  cards.forEach((card, index) => {
+    const bounds = card.getBoundingClientRect();
+    const startX = bounds.left + bounds.width / 2;
+    const startY = bounds.top + bounds.height / 2;
+    const offset = (index - (cards.length - 1) / 2) * 1.5;
+    const stackTransform = 'translate(' + (stackX - startX + offset) + 'px, '
+      + (stackY - startY + offset) + 'px)';
+    const targetTransform = 'translate(' + (targetX - startX) + 'px, '
+      + (targetY - startY) + 'px)';
+
+    card.animate([
+      { transform: 'translate(0, 0) rotateY(0deg)', opacity: 1, offset: 0 },
+      { transform: stackTransform + ' rotateY(0deg)', opacity: 1, offset: 0.38 },
+      { transform: stackTransform + ' rotateY(90deg)', opacity: 1, offset: 0.48 },
+      { transform: stackTransform + ' rotateY(180deg)', opacity: 1, offset: 0.58 },
+      { transform: targetTransform + ' rotateY(180deg) scale(.75)', opacity: 1, offset: 0.84 },
+      { transform: targetTransform + ' rotateY(180deg) scale(.25)', opacity: 0, offset: 1 }
+    ], { duration, delay, easing: 'ease-in-out', fill: 'forwards' });
+  });
+
+  window.setTimeout(() => cards.forEach(card => card.classList.add('card-back')), delay + duration * 0.48);
+  window.setTimeout(() => {
+    if (state.lastTrickKey === key && state.collectingTrickKey === key && cards.every(card => card.isConnected)) {
+      area.innerHTML = '';
+      area.classList.remove('collecting');
+      state.collectingTrickKey = null;
+    }
+  }, delay + duration + 30);
+}
+
+function trickKey(trick) {
+  return [trick.leader, trick.winner, ...trick.cards.map(c => c.seat + ':' + c.card.cost + ':' + c.card.suit)].join('|');
 }
 
 function renderDummy(game) {

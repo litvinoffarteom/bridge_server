@@ -5,9 +5,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
+import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.bridge.bridge_server.ai.SimpleBot;
@@ -57,6 +64,29 @@ public class GameService {
 
     private final Map<String, GameRoom> rooms = new ConcurrentHashMap<>();
     private final Map<String, Random> randoms = new ConcurrentHashMap<>();
+    private final Set<String> scheduledBotTurns = ConcurrentHashMap.newKeySet();
+    private final ScheduledExecutorService botScheduler = Executors.newSingleThreadScheduledExecutor(task -> {
+        Thread thread = new Thread(task, "bridge-bot-turns");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final long botDelayMs;
+
+    /** Синхронный режим для тестов, которым не нужна задержка ботов. */
+    public GameService() {
+        this(0);
+    }
+
+    @Autowired
+    public GameService(@Value("${game.bot.delay-ms:900}") long botDelayMs) {
+        if (botDelayMs < 0) throw new IllegalArgumentException("botDelayMs must not be negative");
+        this.botDelayMs = botDelayMs;
+    }
+
+    @PreDestroy
+    void shutdownBotScheduler() {
+        botScheduler.shutdownNow();
+    }
 
     // ===== создание столов =====
 
@@ -244,9 +274,14 @@ public class GameService {
      * боты делают заявки и ходы, торговля завершается автоматически.
      */
     private void advance(GameRoom room) {
+        advance(room, false);
+    }
+
+    private void advance(GameRoom room, boolean executeScheduledBotTurn) {
         BridgeTable table = room.table();
         if (table == null) return;
         Random random = randoms.computeIfAbsent(room.id(), key -> new Random());
+        boolean executeNextBotTurn = executeScheduledBotTurn;
 
         boolean progress = true;
         while (progress) {
@@ -262,6 +297,11 @@ public class GameService {
             if (table.getPhase() == Phase.BIDDING) {
                 Seat bidder = table.currentBidder();
                 if (bidder != null && room.isBot(bidder)) {
+                    if (botDelayMs > 0 && !executeNextBotTurn) {
+                        scheduleBotTurn(room);
+                        return;
+                    }
+                    executeNextBotTurn = false;
                     BridgeBid bid = SimpleBot.chooseBid(table.getAuction(), random);
                     try {
                         table.bid(bidder, bid);
@@ -277,6 +317,11 @@ public class GameService {
             if (table.getPhase() == Phase.PLAYING) {
                 Seat player = table.getCurrentPlayer();
                 if (player != null && controls(room, table, player)) {
+                    if (botDelayMs > 0 && !executeNextBotTurn) {
+                        scheduleBotTurn(room);
+                        return;
+                    }
+                    executeNextBotTurn = false;
                     int leadSuit = leadSuit(table);
                     Card card = SimpleBot.chooseCard(table.getHand(player), leadSuit, random);
                     if (card == null) break;
@@ -295,6 +340,19 @@ public class GameService {
                 room.addLog(table.getResultString());
             }
         }
+    }
+
+    private boolean scheduleBotTurn(GameRoom room) {
+        if (botDelayMs == 0) return false;
+        if (!scheduledBotTurns.add(room.id())) return true;
+
+        botScheduler.schedule(() -> {
+            synchronized (room) {
+                scheduledBotTurns.remove(room.id());
+                if (rooms.get(room.id()) == room) advance(room, true);
+            }
+        }, botDelayMs, TimeUnit.MILLISECONDS);
+        return true;
     }
 
     private int leadSuit(BridgeTable table) {
@@ -398,7 +456,7 @@ public class GameService {
         if (table != null) {
             trick = buildTrick(table, table.getCurrentTrick().orElse(null), table);
             List<Trick> tricks = table.getTricks();
-            if (!tricks.isEmpty()) lastTrick = buildTrick(table, tricks.get(tricks.size() - 1), null);
+            if (!tricks.isEmpty()) lastTrick = buildTrick(table, tricks.get(tricks.size() - 1), table);
         }
 
         PlayInfo play = null;

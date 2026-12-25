@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,31 @@ class GameServiceTest {
                 assertFalse(seat.human());
                 assertTrue(seat.bot());
             }
+        }
+    }
+
+    @Test
+    @DisplayName("бот делает заявку с настроенной задержкой")
+    void botBidIsDelayed() throws InterruptedException {
+        GameService delayedService = new GameService(150);
+        try {
+            RoomJoin join = delayedService.createRoom("Alice");
+            join.room().removeHuman(join.playerId());
+            join.room().putHuman(Seat.EAST, join.playerId(), "Alice");
+
+            delayedService.startRoom(join.room().id(), join.playerId());
+            GameStateDto state = delayedService.getState(join.room().id(), join.playerId());
+            assertTrue(state.auction().entries().isEmpty(), "бот не должен заявлять сразу");
+
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (state.auction().entries().isEmpty() && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+                state = delayedService.getState(join.room().id(), join.playerId());
+            }
+
+            assertEquals(1, state.auction().entries().size(), "после паузы бот должен сделать одну заявку");
+        } finally {
+            delayedService.shutdownBotScheduler();
         }
     }
 
