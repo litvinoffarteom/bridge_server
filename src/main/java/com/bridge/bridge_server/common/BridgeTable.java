@@ -8,6 +8,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.bridge.bridge_server.common.bid.BridgeBid;
 import com.bridge.bridge_server.exception.BiddingEndException;
 import com.bridge.bridge_server.exception.BiddingException;
@@ -16,12 +19,16 @@ import com.bridge.bridge_server.exception.PlayException;
 import com.bridge.bridge_server.exception.TrickCountException;
 
 /**
- * Стол игры в бридж: четыре руки, торговля, розыгрыш взяток и подсчёт результата.
+ * Стол игры в бридж: четыре руки, торговля, розыгрыш взяток и подсчёт
+ * результата.
  *
- * <p>Порядок мест во всех массивах и индексах: 0 - NORTH, 1 - EAST, 2 - SOUTH, 3 - WEST,
+ * <p>
+ * Порядок мест во всех массивах и индексах: 0 - NORTH, 1 - EAST, 2 - SOUTH, 3 -
+ * WEST,
  * ход идёт по часовой стрелке (0 -> 1 -> 2 -> 3 -> 0).
  */
 public class BridgeTable {
+    private static final Logger log = LoggerFactory.getLogger(BridgeTable.class);
 
     /**
      * Место за столом. Ordinal совпадает с индексом игрока.
@@ -77,8 +84,9 @@ public class BridgeTable {
 
     /**
      * Начать новую раздачу со случайным набором карт
+     * 
      * @param firstBidder первый заявку делающий
-     * @param vul уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
+     * @param vul         уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
      * @return новый стол
      */
     public static BridgeTable newTable(Seat firstBidder, int vul) {
@@ -86,16 +94,21 @@ public class BridgeTable {
     }
 
     /**
-     * Начать новую раздачу со случайным набором карт, используя переданный генератор
+     * Начать новую раздачу со случайным набором карт, используя переданный
+     * генератор
+     * 
      * @param firstBidder первый заявку делающий
-     * @param vul уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
-     * @param random генератор случайных чисел
+     * @param vul         уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
+     * @param random      генератор случайных чисел
      * @return новый стол
      */
     public static BridgeTable newTable(Seat firstBidder, int vul, Random random) {
-        if (firstBidder == null) throw new IllegalArgumentException("firstBidder must not be null");
-        if (vul < 0 || vul > 3) throw new IllegalArgumentException("vul must be in [0, 3]");
-        if (random == null) throw new IllegalArgumentException("random must not be null");
+        if (firstBidder == null)
+            throw new IllegalArgumentException("firstBidder must not be null");
+        if (vul < 0 || vul > 3)
+            throw new IllegalArgumentException("vul must be in [0, 3]");
+        if (random == null)
+            throw new IllegalArgumentException("random must not be null");
 
         List<Card> deck = new ArrayList<>(52);
         for (int suit = 0; suit <= 3; suit++)
@@ -109,23 +122,34 @@ public class BridgeTable {
             sortBySuit(hand);
             hands.put(seat, hand);
         }
+        String str = new StringBuilder().append("\n")
+                .append("N: ").append(hands.get(Seat.NORTH)).append("\n")
+                .append("E: ").append(hands.get(Seat.EAST)).append("\n")
+                .append("S: ").append(hands.get(Seat.SOUTH)).append("\n")
+                .append("W: ").append(hands.get(Seat.WEST)).append("\n")
+                .toString();
+
+        log.info(str);
         return new BridgeTable(firstBidder, vul, hands);
     }
 
     /**
      * Начать раздачу с заранее заданными руками (по 13 карт на каждое место)
+     * 
      * @param firstBidder первый заявку делающий
-     * @param vul уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
-     * @param north карты NORTH
-     * @param east карты EAST
-     * @param south карты SOUTH
-     * @param west карты WEST
+     * @param vul         уязвимость (0 - никто, 1 - NS, 2 - EW, 3 - все)
+     * @param north       карты NORTH
+     * @param east        карты EAST
+     * @param south       карты SOUTH
+     * @param west        карты WEST
      * @return новый стол
      */
     public static BridgeTable withHands(Seat firstBidder, int vul,
             List<Card> north, List<Card> east, List<Card> south, List<Card> west) {
-        if (firstBidder == null) throw new IllegalArgumentException("firstBidder must not be null");
-        if (vul < 0 || vul > 3) throw new IllegalArgumentException("vul must be in [0, 3]");
+        if (firstBidder == null)
+            throw new IllegalArgumentException("firstBidder must not be null");
+        if (vul < 0 || vul > 3)
+            throw new IllegalArgumentException("vul must be in [0, 3]");
 
         Map<Seat, List<Card>> hands = new EnumMap<>(Seat.class);
         hands.put(Seat.NORTH, copyHand(north));
@@ -136,8 +160,10 @@ public class BridgeTable {
     }
 
     private static List<Card> copyHand(List<Card> hand) {
-        if (hand == null) throw new IllegalArgumentException("hand must not be null");
-        if (hand.size() != 13) throw new IllegalArgumentException("hand must contain exactly 13 cards");
+        if (hand == null)
+            throw new IllegalArgumentException("hand must not be null");
+        if (hand.size() != 13)
+            throw new IllegalArgumentException("hand must contain exactly 13 cards");
         List<Card> copy = new ArrayList<>(hand);
         sortBySuit(copy);
         return copy;
@@ -152,23 +178,28 @@ public class BridgeTable {
 
     /**
      * Сделать заявку в торговле
+     * 
      * @param seat место заявляющего
-     * @param bid заявка
+     * @param bid  заявка
      * @throws BiddingEndException торговля уже закончилась
-     * @throws BiddingException заявка недопустима или не очередь
+     * @throws BiddingException    заявка недопустима или не очередь
      */
     public void bid(Seat seat, BridgeBid bid) throws BiddingEndException, BiddingException {
-        if (phase != Phase.BIDDING) throw new BiddingEndException();
-        if (seat != currentBidder()) throw new BiddingException();
+        if (phase != Phase.BIDDING)
+            throw new BiddingEndException();
+        if (seat != currentBidder())
+            throw new BiddingException();
         auction.bid(bid);
     }
 
     /**
      * Место, чья очередь заявлять
+     * 
      * @return место или null, если торговля закончилась
      */
     public Seat currentBidder() {
-        if (phase != Phase.BIDDING || auction.isEnd()) return null;
+        if (phase != Phase.BIDDING || auction.isEnd())
+            return null;
         return Seat.values()[(firstBidder.ordinal() + auction.getBids().size()) % 4];
     }
 
@@ -182,11 +213,14 @@ public class BridgeTable {
     /**
      * Завершить торговлю: определить контракт и декларанта и перейти к розыгрышу.
      * Если все заявки — пасы, раздача завершается без контракта.
+     * 
      * @return true - есть контракт, false - все пасы
      */
     public boolean finishAuction() {
-        if (phase != Phase.BIDDING) throw new IllegalStateException("auction is already finished");
-        if (!auction.isEnd()) throw new IllegalStateException("auction is not finished");
+        if (phase != Phase.BIDDING)
+            throw new IllegalStateException("auction is already finished");
+        if (!auction.isEnd())
+            throw new IllegalStateException("auction is not finished");
 
         Pair<Integer, Contract> result = auction.getDeclarerIndexAndContract();
         if (result == null) {
@@ -206,6 +240,7 @@ public class BridgeTable {
 
     /**
      * Положить карту от текущего игрока
+     * 
      * @param card карта
      * @throws PlayException карта не из руки, не тот ход или нарушено правило масти
      */
@@ -215,18 +250,23 @@ public class BridgeTable {
 
     /**
      * Положить карту от конкретного игрока
+     * 
      * @param seat место
      * @param card карта
      * @throws PlayException карта не из руки, не тот ход или нарушено правило масти
      */
     public void playCard(Seat seat, Card card) throws PlayException {
-        if (phase != Phase.PLAYING) throw new PlayException("play phase is not active");
-        if (seat == null || seat != currentPlayer) throw new PlayException("not this seat's turn");
-        if (card == null) throw new PlayException("card must not be null");
+        if (phase != Phase.PLAYING)
+            throw new PlayException("play phase is not active");
+        if (seat == null || seat != currentPlayer)
+            throw new PlayException("not this seat's turn");
+        if (card == null)
+            throw new PlayException("card must not be null");
 
         List<Card> hand = hands.get(seat);
         int cardIndex = indexOfSameCard(hand, card);
-        if (cardIndex < 0) throw new PlayException("card is not in hand");
+        if (cardIndex < 0)
+            throw new PlayException("card is not in hand");
 
         // правило масти не действует на первый ход во взятке
         boolean leadsTrick = currentTrick.getCardByIndex(currentTrick.getFirst()) == null;
@@ -244,8 +284,10 @@ public class BridgeTable {
         if (isTrickComplete()) {
             int winner = currentTrick.getWinner(trumpSuit());
             tricks.add(currentTrick);
-            if (Seat.values()[winner].ordinal() % 2 == declarer.ordinal() % 2) tricksDeclarer++;
-            else tricksDefenders++;
+            if (Seat.values()[winner].ordinal() % 2 == declarer.ordinal() % 2)
+                tricksDeclarer++;
+            else
+                tricksDefenders++;
 
             if (tricks.size() == 13) {
                 finishPlay();
@@ -261,7 +303,8 @@ public class BridgeTable {
 
     private boolean isTrickComplete() {
         for (int i = 0; i < 4; i++)
-            if (currentTrick.getCardByIndex(i) == null) return false;
+            if (currentTrick.getCardByIndex(i) == null)
+                return false;
         return true;
     }
 
@@ -271,7 +314,8 @@ public class BridgeTable {
     private static int indexOfSameCard(List<Card> hand, Card card) {
         for (int i = 0; i < hand.size(); i++) {
             Card c = hand.get(i);
-            if (c.getCost() == card.getCost() && c.getSuit() == card.getSuit()) return i;
+            if (c.getCost() == card.getCost() && c.getSuit() == card.getSuit())
+                return i;
         }
         return -1;
     }
@@ -290,12 +334,14 @@ public class BridgeTable {
      * Козырь контракта (0-3) или -1, если контракт без козыря
      */
     public int trumpSuit() {
-        if (contract == null || contract.getSuit() == 4) return -1;
+        if (contract == null || contract.getSuit() == 4)
+            return -1;
         return contract.getSuit();
     }
 
     /**
      * Итоговый результат в очках (со стороны декларанта)
+     * 
      * @return очки или 0, если раздача не завершена
      */
     public int getResult() {
@@ -304,8 +350,10 @@ public class BridgeTable {
 
     /** Строка результата, например "Contract: 4S by NORTH (vul) - 620" */
     public String getResultString() {
-        if (phase != Phase.FINISHED) return "Game in progress (" + phase + ")";
-        if (contract == null) return "All passed";
+        if (phase != Phase.FINISHED)
+            return "Game in progress (" + phase + ")";
+        if (contract == null)
+            return "All passed";
         String vulMark = Boolean.TRUE.equals(contract.getVul()) ? "vul" : "non-vul";
         String status = switch (contract.getDoubleStatus()) {
             case 1 -> " X";

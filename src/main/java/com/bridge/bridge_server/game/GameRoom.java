@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.bridge.bridge_server.ai.BiddingSystem;
-import com.bridge.bridge_server.ai.Bot;
-import com.bridge.bridge_server.ai.BotDifficulty;
-import com.bridge.bridge_server.ai.BotFactory;
+import com.bridge.bridge_server.ai.bidding.BiddingSystem;
+import com.bridge.bridge_server.ai.bot.Bot;
+import com.bridge.bridge_server.ai.bot.BotDifficulty;
+import com.bridge.bridge_server.ai.bot.BotFactory;
 import com.bridge.bridge_server.common.BridgeTable;
 import com.bridge.bridge_server.common.BridgeTable.Seat;
 
@@ -33,7 +33,7 @@ public final class GameRoom {
     private final Set<Seat> bots = EnumSet.noneOf(Seat.class);
     /** Бот за каждым местом (сложность и система торговли) */
     private final Map<Seat, Bot> botInstances = new EnumMap<>(Seat.class);
-    private BotDifficulty botDifficulty = BotDifficulty.SIMPLE;
+    private BotDifficulty botDifficulty = BotDifficulty.ADVANCED;
     private BiddingSystem biddingSystem = BiddingSystem.SAYC;
     /** Идентификатор игрока -> отображаемое имя */
     private final Map<String, String> names = new HashMap<>();
@@ -159,7 +159,7 @@ public final class GameRoom {
     }
 
     public void putBot(Seat seat) {
-        putBot(seat, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+        putBot(seat, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
     }
 
     public void putBot(Seat seat, BotDifficulty difficulty, BiddingSystem system) {

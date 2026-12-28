@@ -1,4 +1,6 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bot;
+
+import com.bridge.bridge_server.ai.bidding.BiddingSystem;
 
 /**
  * Фабрика ботов: создаёт бота заданного класса и системы торговли через единый интерфейс {@link Bot}.

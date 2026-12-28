@@ -13,6 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.bridge.bridge_server.ai.bot.SimpleBot;
 import com.bridge.bridge_server.common.Auction;
 import com.bridge.bridge_server.common.Card;
 import com.bridge.bridge_server.common.bid.BridgeBid;

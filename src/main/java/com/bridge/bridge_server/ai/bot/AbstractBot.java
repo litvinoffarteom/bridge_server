@@ -1,7 +1,9 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bot;
 
 import java.util.Objects;
 
+import com.bridge.bridge_server.ai.bidding.BiddingStrategy;
+import com.bridge.bridge_server.ai.bidding.BiddingSystem;
 import com.bridge.bridge_server.common.Card;
 import com.bridge.bridge_server.common.bid.BridgeBid;
 

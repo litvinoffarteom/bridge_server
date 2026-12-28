@@ -1,5 +1,6 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bidding;
 
+import com.bridge.bridge_server.ai.bot.BotContext;
 import com.bridge.bridge_server.common.bid.BridgeBid;
 
 /**

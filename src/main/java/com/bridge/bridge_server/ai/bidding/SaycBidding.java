@@ -1,7 +1,9 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bidding;
 
 import java.util.List;
 
+import com.bridge.bridge_server.ai.bot.BotContext;
+import com.bridge.bridge_server.ai.hand.HandEvaluation;
 import com.bridge.bridge_server.common.bid.BridgeBid;
 import com.bridge.bridge_server.common.bid.BridgeBidContract;
 import com.bridge.bridge_server.common.bid.BridgeDouble;
@@ -84,7 +86,7 @@ public final class SaycBidding extends BiddingEngine {
             if (competitive != null) return competitive;
         }
 
-        return safeFallback(context, hand);
+        return new BridgePass();
     }
 
     private BridgeBid considerDouble(BotContext context, HandEvaluation hand,
@@ -112,48 +114,54 @@ public final class SaycBidding extends BiddingEngine {
 
     private BridgeBid opening(BotContext context, HandEvaluation hand, List<BridgeBid> bids,
             int seat, int bidder, int partner) {
-        boolean partnerPassed = firstPassIndex(context, partner) >= 0;
-        boolean fourthSeat = bids.size() >= 3 && bids.stream().allMatch(BridgeBid::isPass);
         int hcp = hand.hcp();
-        int longest = hand.longestSuit();
-        int longestLen = hand.length(longest);
+        int cLength = hand.length(0);
+        int dLength = hand.length(1);
+        int hLength = hand.length(2);
+        int sLength = hand.length(3);
+        boolean balanced = isBalanced(hand);
+        boolean hasStoppers = hand.hasAllStoppers();
 
         // 2C: 22+ HCP, форсирует гейм
-        if (hcp >= 22) {
-            return firstLegal(context, new BridgeBidContract(2, 0), new BridgeBidContract(2, 4));
-        }
-        // 2NT: 20-21 HCP, сбалансированная рука со всеми остановками
-        if (hcp >= 20 && hcp <= 21 && isBalanced(hand) && hand.hasAllStoppers()) {
-            return firstLegal(context, new BridgeBidContract(2, 4));
-        }
+        if (hcp >= 22)
+            return new BridgeBidContract(2, 0);
+
         // 1NT: 15-17 HCP, сбалансированная рука со всеми остановками
-        if (hcp >= 15 && hcp <= 17 && isBalanced(hand) && hand.hasAllStoppers()) {
-            return firstLegal(context, new BridgeBidContract(1, 4));
+        if (hcp >= 15 && hcp <= 17 && balanced && hasStoppers)
+            return new BridgeBidContract(1, 4);
+
+        // 2NT: 20-21 HCP, сбалансированная рука со всеми остановками
+        if (hcp >= 20 && hcp <= 21 && balanced && hasStoppers)
+            return new BridgeBidContract(2, 4);
+
+        // 3NT: 25-27 HCP, сбалансированная рука со всеми остановками
+        if (hcp >= 25 && hcp <= 27 && balanced && hasStoppers)
+            return new BridgeBidContract(3, 4);
+
+        // 1-й уровень
+        if(hcp >= 11){
+            if(sLength >= 5) return new BridgeBidContract(1, 3);
+            if(hLength >= 5) return new BridgeBidContract(1, 2);
+            if(cLength==3 && dLength == 3) return new BridgeBidContract(1, 0);
+            if(cLength==4 && dLength == 4) return new BridgeBidContract(1, 1);
+            if(cLength >= 3 && cLength > dLength) return new BridgeBidContract(1, 0);
+            if(dLength >= 3) return new BridgeBidContract(1, 1);
         }
-        // 1-й уровень: 13+ HCP, натуральная масть
-        if (hcp >= 13 && longestLen >= (longest == 0 ? 5 : longest == 1 ? 4 : 5)) {
-            return firstLegal(context, new BridgeBidContract(1, longest));
+        
+        // Слабый блок на 2-м уровне: 6+ карт в масти, 5-10 HCP
+        if(hcp>=5 && hcp <= 10){
+            if(dLength>=6) return new BridgeBidContract(2, 1);
+            if(hLength>=6) return new BridgeBidContract(2, 2);
+            if(sLength>=6) return new BridgeBidContract(2, 3);
         }
-        // Слабый блок на 2-м уровне: 5+ карт в масти, 10-14 HCP (в 4-й позиции 13-15)
-        int minBlock = fourthSeat ? 13 : 10;
-        int maxBlock = fourthSeat ? 15 : 14;
-        if (hcp >= minBlock && hcp <= maxBlock && longestLen >= 6 && longest >= 1) {
-            return firstLegal(context, new BridgeBidContract(2, longest));
+
+        // Слабый блок на 3-м уровне: длинная масть, 0-10 HCP
+        if(hcp <= 10){
+            if(cLength>=7) return new BridgeBidContract(3, 0);
+            if(dLength>=7) return new BridgeBidContract(3, 1);
+            if(hLength>=7) return new BridgeBidContract(3, 2);
+            if(sLength>=7) return new BridgeBidContract(3, 3);
         }
-        // 3-й уровень: длинная масть, 10-14 HCP
-        if (hcp >= 10 && hcp <= 14 && longestLen >= 7 && longest >= 1) {
-            return firstLegal(context, new BridgeBidContract(3, longest));
-        }
-        // 4H / 4S: 8+ карт, 13-15 HCP
-        if (hcp >= 13 && hcp <= 15 && longestLen >= 8 && longest >= 2) {
-            return firstLegal(context, new BridgeBidContract(4, longest));
-        }
-        // В 4-й позиции можно открыться и с 12 HCP в длинной масти
-        if (fourthSeat && hcp >= 12 && longestLen >= 5) {
-            return firstLegal(context, new BridgeBidContract(1, longest));
-        }
-        // Партнёр уже пасовал — не открываемся с слабой рукой
-        if (partnerPassed && hcp < 13) return new BridgePass();
         return new BridgePass();
     }
 
@@ -314,7 +322,6 @@ public final class SaycBidding extends BiddingEngine {
         int longest = hand.longestSuit();
         int longestLen = hand.length(longest);
 
-        // Контра на гейм/слэм при недостатке взяток у противника уже рассмотрена выше.
         // Защита своей масти: подъём до гейма, если хватает взяток
         if (weBid) {
             int trump = suit;
@@ -332,14 +339,14 @@ public final class SaycBidding extends BiddingEngine {
         }
 
         // Вмешательство: 1-й уровень с 8+ HCP и 5+ мастью, 2-й уровень с 11+ HCP
-        int minHcp = level <= 1 ? 8 : 11;
+        int minHcp = level <= 1 ? 8 : 10;
         if (hcp >= minHcp && longestLen >= 5 && longest != suit) {
             int target = level + 1;
             if (target <= 3 && (hcp >= minHcp + 3 || longestLen >= 6)) {
                 return firstLegal(context, new BridgeBidContract(target, longest));
             }
         }
-        if (level <= 1 && hcp >= 12 && hand.hasAllStoppers()) {
+        if (level <= 1 && hcp >= 15 && hcp <= 18 && hand.hasAllStoppers()) {
             return firstLegal(context, new BridgeBidContract(1, 4));
         }
         return new BridgePass();

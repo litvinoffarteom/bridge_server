@@ -1,4 +1,4 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.hand;
 
 import java.util.List;
 

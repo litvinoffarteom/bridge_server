@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.bridge.bridge_server.ai.BiddingSystem;
-import com.bridge.bridge_server.ai.BotDifficulty;
+import com.bridge.bridge_server.ai.bidding.BiddingSystem;
+import com.bridge.bridge_server.ai.bot.BotDifficulty;
 import com.bridge.bridge_server.game.GameException;
 import com.bridge.bridge_server.game.GameRoom;
 import com.bridge.bridge_server.game.GameService;
@@ -119,7 +119,7 @@ public class GameController {
     }
 
     private static BotDifficulty difficultyOf(PlayerRequest request) {
-        return request == null ? BotDifficulty.SIMPLE : BotDifficulty.from(request.botDifficulty());
+        return request == null ? BotDifficulty.ADVANCED : BotDifficulty.from(request.botDifficulty());
     }
 
     private static BiddingSystem systemOf(PlayerRequest request) {

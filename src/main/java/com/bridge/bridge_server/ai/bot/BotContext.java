@@ -1,4 +1,4 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bot;
 
 import java.util.ArrayList;
 import java.util.List;

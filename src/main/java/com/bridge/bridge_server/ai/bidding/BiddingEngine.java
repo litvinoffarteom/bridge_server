@@ -1,8 +1,10 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bidding;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import com.bridge.bridge_server.ai.bot.BotContext;
+import com.bridge.bridge_server.ai.hand.HandEvaluation;
 import com.bridge.bridge_server.common.bid.BridgeBid;
 import com.bridge.bridge_server.common.bid.BridgeBidContract;
 import com.bridge.bridge_server.common.bid.BridgeDouble;
@@ -139,21 +141,6 @@ abstract class BiddingEngine implements BiddingStrategy {
             if (filter.test(contract)) return contract;
         }
         return null;
-    }
-
-    /** Защита: всегда возвращает допустимую заявку, даже если ветка стратегии не сработала. */
-    static BridgeBid safeFallback(BotContext context, HandEvaluation hand) {
-        BridgeBidContract last = context.auction().lastContract();
-        if (last == null) return new BridgePass();
-        int myParity = context.seatIndex() % 2;
-        int owner = contractOwnerIndex(context);
-        boolean opponentsContract = owner >= 0 && owner % 2 != myParity;
-
-        if (opponentsContract && context.auction().canBid(new BridgeDouble())
-                && last.getLevel() >= 4 && hand.hcp() >= 8) {
-            return new BridgeDouble();
-        }
-        return new BridgePass();
     }
 
     /** Оценка силы руки в очках для сравнения уровней контракта. */

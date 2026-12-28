@@ -17,11 +17,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.bridge.bridge_server.ai.BiddingSystem;
-import com.bridge.bridge_server.ai.Bot;
-import com.bridge.bridge_server.ai.BotContext;
-import com.bridge.bridge_server.ai.BotDifficulty;
-import com.bridge.bridge_server.ai.BotFactory;
+import com.bridge.bridge_server.ai.bidding.BiddingSystem;
+import com.bridge.bridge_server.ai.bot.Bot;
+import com.bridge.bridge_server.ai.bot.BotContext;
+import com.bridge.bridge_server.ai.bot.BotDifficulty;
+import com.bridge.bridge_server.ai.bot.BotFactory;
 import com.bridge.bridge_server.common.Auction;
 import com.bridge.bridge_server.common.BridgeTable;
 import com.bridge.bridge_server.common.BridgeTable.Phase;
@@ -96,7 +96,7 @@ public class GameService {
 
     /** Новая одиночная раздача: игрок за SOUTH, остальные — боты (SAYC, лёгкая сложность) */
     public RoomJoin createSoloGame(String playerName) {
-        return createSoloGame(playerName, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+        return createSoloGame(playerName, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
     }
 
     /** Новая одиночная раздача с выбором сложности и системы торговли ботов */
@@ -118,7 +118,7 @@ public class GameService {
 
     /** Создать комнату; создатель садится на первое свободное место */
     public RoomJoin createRoom(String playerName) {
-        return createRoom(playerName, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+        return createRoom(playerName, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
     }
 
     /** Создать комнату с выбором сложности и системы торговли ботов */

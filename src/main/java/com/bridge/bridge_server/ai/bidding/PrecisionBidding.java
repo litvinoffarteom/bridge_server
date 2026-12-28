@@ -1,7 +1,9 @@
-package com.bridge.bridge_server.ai;
+package com.bridge.bridge_server.ai.bidding;
 
 import java.util.List;
 
+import com.bridge.bridge_server.ai.bot.BotContext;
+import com.bridge.bridge_server.ai.hand.HandEvaluation;
 import com.bridge.bridge_server.common.bid.BridgeBid;
 import com.bridge.bridge_server.common.bid.BridgeBidContract;
 import com.bridge.bridge_server.common.bid.BridgeDouble;
@@ -78,7 +80,7 @@ public final class PrecisionBidding extends BiddingEngine {
             if (competitive != null) return competitive;
         }
 
-        return safeFallback(context, hand);
+        return new BridgePass();
     }
 
     private BridgeBid considerDouble(BotContext context, HandEvaluation hand,
