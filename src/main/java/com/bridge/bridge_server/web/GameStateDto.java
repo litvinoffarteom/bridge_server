@@ -16,6 +16,8 @@ public record GameStateDto(
         long version,
         int dealNumber,
         String phase,
+        String botDifficulty,
+        String biddingSystem,
         String vulnerability,
         String dealer,
         String mySeat,

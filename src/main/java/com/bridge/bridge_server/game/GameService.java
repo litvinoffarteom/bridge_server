@@ -17,7 +17,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.bridge.bridge_server.ai.SimpleBot;
+import com.bridge.bridge_server.ai.BiddingSystem;
+import com.bridge.bridge_server.ai.Bot;
+import com.bridge.bridge_server.ai.BotContext;
+import com.bridge.bridge_server.ai.BotDifficulty;
+import com.bridge.bridge_server.ai.BotFactory;
 import com.bridge.bridge_server.common.Auction;
 import com.bridge.bridge_server.common.BridgeTable;
 import com.bridge.bridge_server.common.BridgeTable.Phase;
@@ -90,16 +94,21 @@ public class GameService {
 
     // ===== создание столов =====
 
-    /** Новая одиночная раздача: игрок за SOUTH, остальные — боты */
+    /** Новая одиночная раздача: игрок за SOUTH, остальные — боты (SAYC, лёгкая сложность) */
     public RoomJoin createSoloGame(String playerName) {
+        return createSoloGame(playerName, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+    }
+
+    /** Новая одиночная раздача с выбором сложности и системы торговли ботов */
+    public RoomJoin createSoloGame(String playerName, BotDifficulty difficulty, BiddingSystem system) {
         String id = newId();
         String playerId = newId();
         GameRoom room = new GameRoom(id, "Solo game", playerId);
         room.setSolo(true);
         room.putHuman(Seat.SOUTH, playerId, displayName(playerName));
-        room.putBot(Seat.NORTH);
-        room.putBot(Seat.EAST);
-        room.putBot(Seat.WEST);
+        room.putBot(Seat.NORTH, difficulty, system);
+        room.putBot(Seat.EAST, difficulty, system);
+        room.putBot(Seat.WEST, difficulty, system);
         rooms.put(id, room);
         synchronized (room) {
             startDeal(room);
@@ -109,10 +118,17 @@ public class GameService {
 
     /** Создать комнату; создатель садится на первое свободное место */
     public RoomJoin createRoom(String playerName) {
+        return createRoom(playerName, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+    }
+
+    /** Создать комнату с выбором сложности и системы торговли ботов */
+    public RoomJoin createRoom(String playerName, BotDifficulty difficulty, BiddingSystem system) {
         String id = newId();
         String hostId = newId();
         GameRoom room = new GameRoom(id, "Room " + id.substring(0, 4).toUpperCase(), hostId);
         room.putHuman(Seat.NORTH, hostId, displayName(playerName));
+        room.setBotDifficulty(difficulty);
+        room.setBiddingSystem(system);
         rooms.put(id, room);
         return new RoomJoin(room, hostId);
     }
@@ -157,7 +173,9 @@ public class GameService {
         GameRoom room = requireRoom(roomId);
         synchronized (room) {
             if (!room.hostId().equals(playerId)) throw new GameException("Only the host can start the game");
-            for (Seat seat : room.freeSeats()) room.putBot(seat);
+            for (Seat seat : room.freeSeats()) {
+                room.putBot(seat, room.botDifficulty(), room.biddingSystem());
+            }
             startDeal(room);
         }
     }
@@ -302,7 +320,9 @@ public class GameService {
                         return;
                     }
                     executeNextBotTurn = false;
-                    BridgeBid bid = SimpleBot.chooseBid(table.getAuction(), random);
+                    Bot bot = botFor(room, bidder);
+                    BridgeBid bid = bot.chooseBid(BotContext.forBidding(bidder, table.getHand(bidder),
+                            table.getAuction(), random));
                     try {
                         table.bid(bidder, bid);
                     } catch (BiddingEndException | BiddingException e) {
@@ -322,8 +342,8 @@ public class GameService {
                         return;
                     }
                     executeNextBotTurn = false;
-                    int leadSuit = leadSuit(table);
-                    Card card = SimpleBot.chooseCard(table.getHand(player), leadSuit, random);
+                    Bot bot = botFor(room, player);
+                    Card card = bot.chooseCard(BotContext.forPlay(table, player, random));
                     if (card == null) break;
                     try {
                         table.playCard(player, card);
@@ -340,6 +360,11 @@ public class GameService {
                 room.addLog(table.getResultString());
             }
         }
+    }
+
+    private Bot botFor(GameRoom room, Seat seat) {
+        Bot bot = room.botAt(seat);
+        return bot != null ? bot : BotFactory.create(room.botDifficulty(), room.biddingSystem());
     }
 
     private boolean scheduleBotTurn(GameRoom room) {
@@ -437,9 +462,9 @@ public class GameService {
         if (table != null && table.getDeclarer() != null) {
             Seat declarer = table.getDeclarer();
             Seat dummySeat = declarer.partner();
-            boolean visible = table.getPhase() != Phase.BIDDING && table.getPhase() != Phase.FINISHED;
+            boolean visible = table.getPhase() == Phase.PLAYING && !table.getPlayedCards().isEmpty();
             if (visible) {
-                boolean playable = table.getPhase() == Phase.PLAYING && current == dummySeat && mySeat == declarer;
+                boolean playable = current == dummySeat && mySeat == declarer;
                 List<HandCard> cards = new ArrayList<>();
                 for (Card card : table.getHand(dummySeat)) {
                     boolean legal = playable && isLegalCard(table, dummySeat, card, leadSuit);
@@ -485,6 +510,8 @@ public class GameService {
                 room.version(),
                 room.dealNumber(),
                 table == null ? "LOBBY" : table.getPhase().name(),
+                room.botDifficulty().label(),
+                room.biddingSystem().label(),
                 table == null ? VUL_NAMES[0] : VUL_NAMES[table.getVul()],
                 table == null ? null : table.getFirstBidder().name(),
                 mySeatName,

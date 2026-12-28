@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.bridge.bridge_server.ai.BiddingSystem;
+import com.bridge.bridge_server.ai.BotDifficulty;
 import com.bridge.bridge_server.game.GameException;
 import com.bridge.bridge_server.game.GameRoom;
 import com.bridge.bridge_server.game.GameService;
@@ -42,20 +44,23 @@ public class GameController {
 
     @PostMapping("/games")
     public GameCreated createGame(@RequestBody(required = false) PlayerRequest request) {
-        RoomJoin join = service.createSoloGame(nameOf(request));
+        RoomJoin join = service.createSoloGame(nameOf(request), difficultyOf(request), systemOf(request));
         GameStateDto state = service.getState(join.room().id(), join.playerId());
         return new GameCreated(join.room().id(), join.playerId(), state);
     }
-
     // ===== комнаты =====
 
     @PostMapping("/rooms")
     public Map<String, Object> createRoom(@RequestBody(required = false) PlayerRequest request) {
-        RoomJoin join = service.createRoom(nameOf(request));
+        BotDifficulty difficulty = difficultyOf(request);
+        BiddingSystem system = systemOf(request);
+        RoomJoin join = service.createRoom(nameOf(request), difficulty, system);
         return Map.of(
                 "roomId", join.room().id(),
                 "playerId", join.playerId(),
-                "name", join.room().name());    }
+                "name", join.room().name(),
+                "botDifficulty", difficulty.label(),
+                "biddingSystem", system.label()); }
 
     @GetMapping("/rooms")
     public List<RoomSummary> listRooms() {
@@ -113,8 +118,16 @@ public class GameController {
         return request == null ? null : request.name();
     }
 
-    /** Имя игрока */
-    public record PlayerRequest(String name, String playerId) {
+    private static BotDifficulty difficultyOf(PlayerRequest request) {
+        return request == null ? BotDifficulty.SIMPLE : BotDifficulty.from(request.botDifficulty());
+    }
+
+    private static BiddingSystem systemOf(PlayerRequest request) {
+        return request == null ? BiddingSystem.SAYC : BiddingSystem.from(request.biddingSystem());
+    }
+
+    /** Имя игрока и настройки ботов */
+    public record PlayerRequest(String name, String playerId, String botDifficulty, String biddingSystem) {
     }
 
     /** Результат создания одиночной игры */

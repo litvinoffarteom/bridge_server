@@ -3,6 +3,7 @@ package com.bridge.bridge_server.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import com.bridge.bridge_server.common.BridgeTable;
 import com.bridge.bridge_server.common.BridgeTable.Seat;
+import com.bridge.bridge_server.common.Card;
 import com.bridge.bridge_server.common.bid.BridgeBidContract;
 import com.bridge.bridge_server.common.bid.BridgeDouble;
 import com.bridge.bridge_server.common.bid.BridgePass;
@@ -101,6 +103,34 @@ class GameServiceTest {
 
         assertEquals(13, state.hand().size());
         assertTrue(state.dummy() == null || state.dummy().cards().size() <= 13);
+    }
+
+    @Test
+    @DisplayName("болван не виден до первого хода, а раскрывается после выхода первой карты")
+    void dummyIsHiddenUntilOpeningLead() throws Exception {
+        RoomJoin join = service.createRoom("Alice");
+        join.room().removeHuman(join.playerId());
+        join.room().putHuman(Seat.EAST, join.playerId(), "Alice");
+        String roomId = join.room().id();
+
+        BridgeTable table = BridgeTable.newTable(Seat.NORTH, 0);
+        table.bid(Seat.NORTH, new BridgeBidContract(1, 3));
+        table.bid(Seat.EAST, new BridgePass());
+        table.bid(Seat.SOUTH, new BridgePass());
+        table.bid(Seat.WEST, new BridgePass());
+        table.finishAuction();
+        join.room().setTable(table);
+
+        GameStateDto beforeLead = service.getState(roomId, join.playerId());
+        assertEquals("PLAYING", beforeLead.phase());
+        assertEquals("EAST", beforeLead.mySeat());
+        assertNull(beforeLead.dummy(), "болван не должен быть виден до первого хода");
+
+        Card openingLead = table.getHand(Seat.EAST).get(0);
+        GameStateDto afterLead = service.play(roomId, join.playerId(), openingLead.getCost(), openingLead.getSuit());
+        assertNotNull(afterLead.dummy(), "болван должен раскрыться после первого хода");
+        assertEquals("SOUTH", afterLead.dummy().seat());
+        assertEquals(13, afterLead.dummy().cards().size());
     }
 
     @Test

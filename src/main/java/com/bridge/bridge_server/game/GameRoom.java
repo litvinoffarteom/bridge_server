@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.bridge.bridge_server.ai.BiddingSystem;
+import com.bridge.bridge_server.ai.Bot;
+import com.bridge.bridge_server.ai.BotDifficulty;
+import com.bridge.bridge_server.ai.BotFactory;
 import com.bridge.bridge_server.common.BridgeTable;
 import com.bridge.bridge_server.common.BridgeTable.Seat;
 
@@ -27,6 +31,10 @@ public final class GameRoom {
     private final Map<Seat, String> humans = new EnumMap<>(Seat.class);
     /** Места, занятые ботом */
     private final Set<Seat> bots = EnumSet.noneOf(Seat.class);
+    /** Бот за каждым местом (сложность и система торговли) */
+    private final Map<Seat, Bot> botInstances = new EnumMap<>(Seat.class);
+    private BotDifficulty botDifficulty = BotDifficulty.SIMPLE;
+    private BiddingSystem biddingSystem = BiddingSystem.SAYC;
     /** Идентификатор игрока -> отображаемое имя */
     private final Map<String, String> names = new HashMap<>();
 
@@ -75,12 +83,39 @@ public final class GameRoom {
         return humans.get(seat);
     }
 
-    /** Имя игрока на месте (или имя бота) */
+    /** Имя игрока на месте (или имя бота с указанием сложности и системы) */
     public String nameAt(Seat seat) {
-        if (bots.contains(seat)) return "Bot " + seat.name().charAt(0) + seat.name().substring(1).toLowerCase();
+        Bot bot = botInstances.get(seat);
+        if (bot != null) {
+            return bot.difficulty().label() + " Bot " + seat.name().charAt(0)
+                    + seat.name().substring(1).toLowerCase() + " (" + bot.biddingSystem().label() + ")";
+        }
         String playerId = humans.get(seat);
         if (playerId == null) return null;
         return names.getOrDefault(playerId, "Player");
+    }
+
+    /** Бот на указанном месте или null */
+    public Bot botAt(Seat seat) {
+        return botInstances.get(seat);
+    }
+
+    /** Сложность ботов в комнате */
+    public BotDifficulty botDifficulty() {
+        return botDifficulty;
+    }
+
+    public void setBotDifficulty(BotDifficulty botDifficulty) {
+        this.botDifficulty = botDifficulty;
+    }
+
+    /** Система торговли ботов в комнате */
+    public BiddingSystem biddingSystem() {
+        return biddingSystem;
+    }
+
+    public void setBiddingSystem(BiddingSystem biddingSystem) {
+        this.biddingSystem = biddingSystem;
     }
 
     /** Место игрока или null, если он не сидит за этим столом */
@@ -124,7 +159,14 @@ public final class GameRoom {
     }
 
     public void putBot(Seat seat) {
+        putBot(seat, BotDifficulty.SIMPLE, BiddingSystem.SAYC);
+    }
+
+    public void putBot(Seat seat, BotDifficulty difficulty, BiddingSystem system) {
         bots.add(seat);
+        this.botDifficulty = difficulty;
+        this.biddingSystem = system;
+        botInstances.put(seat, BotFactory.create(difficulty, system));
         String playerId = humans.remove(seat);
         if (playerId != null) names.remove(playerId);
         touch();
