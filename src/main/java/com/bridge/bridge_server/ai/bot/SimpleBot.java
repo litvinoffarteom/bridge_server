@@ -21,7 +21,7 @@ public final class SimpleBot extends AbstractBot {
     public static final double ERROR_RATE = 0.12;
 
     public SimpleBot() {
-        this(BiddingSystem.SAYC);
+        this(BiddingSystem.PRECISION);
     }
 
     public SimpleBot(BiddingSystem biddingSystem) {
@@ -29,14 +29,14 @@ public final class SimpleBot extends AbstractBot {
     }
 
     /**
-     * Выбрать заявку по старой сигнатуре (использует SAYC).
+     * Выбрать заявку по старой сигнатуре (использует PRECISION).
      *
      * @param auction текущая торговля
      * @param random генератор случайных чисел
      * @return допустимая заявка
      */
     public static BridgeBid chooseBid(Auction auction, Random random) {
-        return chooseBid(BiddingSystem.SAYC, auction, random);
+        return chooseBid(BiddingSystem.PRECISION, auction, random);
     }
 
     /** Выбрать заявку в указанной системе торговли. */
@@ -53,7 +53,7 @@ public final class SimpleBot extends AbstractBot {
      * @return допустимая карта или null, если рука пуста
      */
     public static Card chooseCard(List<Card> hand, int leadSuit, Random random) {
-        return chooseCard(BiddingSystem.SAYC, hand, leadSuit, random);
+        return chooseCard(BiddingSystem.PRECISION, hand, leadSuit, random);
     }
 
     /** Выбрать карту в указанной системе (розыгрыш одинаков для обеих систем). */

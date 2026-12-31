@@ -18,7 +18,7 @@ import com.bridge.bridge_server.common.bid.BridgeBid;
 public final class AdvancedBot extends AbstractBot {
 
     public AdvancedBot() {
-        this(BiddingSystem.SAYC);
+        this(BiddingSystem.PRECISION);
     }
 
     public AdvancedBot(BiddingSystem biddingSystem) {

@@ -34,7 +34,7 @@ public final class GameRoom {
     /** Бот за каждым местом (сложность и система торговли) */
     private final Map<Seat, Bot> botInstances = new EnumMap<>(Seat.class);
     private BotDifficulty botDifficulty = BotDifficulty.ADVANCED;
-    private BiddingSystem biddingSystem = BiddingSystem.SAYC;
+    private BiddingSystem biddingSystem = BiddingSystem.PRECISION;
     /** Идентификатор игрока -> отображаемое имя */
     private final Map<String, String> names = new HashMap<>();
 
@@ -159,7 +159,7 @@ public final class GameRoom {
     }
 
     public void putBot(Seat seat) {
-        putBot(seat, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
+        putBot(seat, BotDifficulty.ADVANCED, BiddingSystem.PRECISION);
     }
 
     public void putBot(Seat seat, BotDifficulty difficulty, BiddingSystem system) {

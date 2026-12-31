@@ -14,11 +14,12 @@ import com.bridge.bridge_server.common.bid.BridgeRedouble;
  * Полная система торговли SAYC (Standard American Yellow Card).
  *
  * <ul>
- *   <li>Открытие 1-го уровня: 13+ HCP, натуральная масть длиной 5+ (1D может быть 4+);
- *       1NT = 15-17 HCP и остановки во всех мастях.</li>
- *   <li>Открытие 2-го уровня: 2C = 22+ HCP (форсирующий), 2D/2H/2S = 5+ карт и 13-15 HCP
- *       (слабый двухуровневый блок), 2NT = 20-21 HCP, 3-го уровня — блок.</li>
- *   <li>Ответы: 1NT = 6-9 (или 8-10 после 1C/1D), 2/3-й уровень в масти = 10+ (5+ карт),
+ *   <li>Открытие 1-го уровня: 11+ HCP, натуральная масть длиной 5+ (1D может быть 4+);
+ *       1NT = 15-17 HCP и сбалансированная рука.</li>
+ *   <li>Открытие 2-го уровня: 2C = 22+ HCP (форсирующий), 2D/2H/2S = 6+ карт и 5-10 HCP
+ *       (слабый двухуровневый блок), 2NT = 20-21 HCP, 3-го уровня — блок(0-10)</li>
+ *   <li>Ответы: новая масть на 1-м уровне = 6+ HCP и 4+ карт; 1NT = 6-10 после минора
+ *       и 6-12 после мажора; 2/3-й уровень в масти = 10+ (5+ карт),
  *       джамп в новую масть = солидная масть и 16+ HCP, 3NT = 16-18 HCP,
  *       4H/4S = 13+ HCP и 7+ карт, 4C/4D = 5-6 карт и 13+ HCP.</li>
  *   <li>Ребид открывающего: 1NT = 12-14, 2NT = 18-19, подъём масти партнёра,
@@ -59,7 +60,7 @@ public final class SaycBidding extends BiddingEngine {
         }
 
         // 3. Первый ответ на открытие партнёра
-        if (partnerOwns && firstPassIndex(context, partner) < 0
+        if (partnerOwns && lastBidIndex(context, seat) < firstContractIndex(context, myParity)
                 && lastBidIndex(context, partner) == context.auction().lastContractIndex()
                 && bids.size() - context.auction().lastContractIndex() <= 2) {
             BridgeBid response = respondToPartner(context, hand, lastContract, partner);
@@ -67,7 +68,7 @@ public final class SaycBidding extends BiddingEngine {
         }
 
         // 4. Ребид открывающего после ответа партнёра
-        if (partnerOwns && firstPassIndex(context, partner) < 0
+        if (partnerOwns
                 && lastBidIndex(context, seat) == firstContractIndex(context, myParity)
                 && lastBidIndex(context, partner) > lastBidIndex(context, seat)) {
             BridgeBid rebid = openerRebid(context, hand, lastContract, partner);
@@ -120,23 +121,21 @@ public final class SaycBidding extends BiddingEngine {
         int hLength = hand.length(2);
         int sLength = hand.length(3);
         boolean balanced = isBalanced(hand);
-        boolean hasStoppers = hand.hasAllStoppers();
+        // 3NT: 25-27 HCP, сбалансированная рука
+        if (hcp >= 25 && hcp <= 27 && balanced)
+            return new BridgeBidContract(3, 4);
+
+        // 1NT: 15-17 HCP, сбалансированная рука
+        if (hcp >= 15 && hcp <= 17 && balanced)
+            return new BridgeBidContract(1, 4);
+
+        // 2NT: 20-21 HCP, сбалансированная рука
+        if (hcp >= 20 && hcp <= 21 && balanced)
+            return new BridgeBidContract(2, 4);
 
         // 2C: 22+ HCP, форсирует гейм
         if (hcp >= 22)
             return new BridgeBidContract(2, 0);
-
-        // 1NT: 15-17 HCP, сбалансированная рука со всеми остановками
-        if (hcp >= 15 && hcp <= 17 && balanced && hasStoppers)
-            return new BridgeBidContract(1, 4);
-
-        // 2NT: 20-21 HCP, сбалансированная рука со всеми остановками
-        if (hcp >= 20 && hcp <= 21 && balanced && hasStoppers)
-            return new BridgeBidContract(2, 4);
-
-        // 3NT: 25-27 HCP, сбалансированная рука со всеми остановками
-        if (hcp >= 25 && hcp <= 27 && balanced && hasStoppers)
-            return new BridgeBidContract(3, 4);
 
         // 1-й уровень
         if(hcp >= 11){
@@ -145,7 +144,7 @@ public final class SaycBidding extends BiddingEngine {
             if(cLength==3 && dLength == 3) return new BridgeBidContract(1, 0);
             if(cLength==4 && dLength == 4) return new BridgeBidContract(1, 1);
             if(cLength >= 3 && cLength > dLength) return new BridgeBidContract(1, 0);
-            if(dLength >= 3) return new BridgeBidContract(1, 1);
+            return new BridgeBidContract(1, 1);
         }
         
         // Слабый блок на 2-м уровне: 6+ карт в масти, 5-10 HCP
@@ -184,10 +183,18 @@ public final class SaycBidding extends BiddingEngine {
         }
 
         if (level == 1) {
-            // 1NT: 6-9 HCP (8-10 после 1C/1D), нет подходящей масти
-            int ntMin = suit <= 1 ? 8 : 6;
-            int ntMax = suit <= 1 ? 10 : 9;
-            if (hcp >= ntMin && hcp <= ntMax && hand.hasAllStoppers()
+            // На 1-м уровне: 6+ HCP и 4+ карт; новая масть форсирует на круг.
+            if (hcp >= 6) {
+                for (int newSuit = 2; newSuit <= 3; newSuit++) {
+                    if (newSuit > suit && hand.length(newSuit) >= 4
+                            && context.auction().canBid(new BridgeBidContract(1, newSuit))) {
+                        return new BridgeBidContract(1, newSuit);
+                    }
+                }
+            }
+            // 1NT: 6-10 после минорного открытия, 6-12 после мажорного.
+            int ntMax = suit <= 1 ? 10 : 12;
+            if (hcp >= 6 && hcp <= ntMax
                     && longestLen < 6 && hand.suitsOfAtLeast(4) <= 2) {
                 return firstLegal(context, new BridgeBidContract(1, 4));
             }
@@ -221,7 +228,7 @@ public final class SaycBidding extends BiddingEngine {
                 return firstLegal(context, new BridgeBidContract(4, longest));
             }
             // Слабый ответ 1NT при отсутствии лучшего варианта
-            if (hcp >= 6 && hand.hasAllStoppers()) {
+            if (hcp >= 6 && hcp <= ntMax && hand.hasAllStoppers()) {
                 return firstLegal(context, new BridgeBidContract(1, 4));
             }
             return new BridgePass();

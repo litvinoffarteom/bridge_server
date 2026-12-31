@@ -1,5 +1,6 @@
 package com.bridge.bridge_server.ai.bidding;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.bridge.bridge_server.ai.bot.BotContext;
@@ -11,21 +12,28 @@ import com.bridge.bridge_server.common.bid.BridgePass;
 import com.bridge.bridge_server.common.bid.BridgeRedouble;
 
 /**
- * Полная система торговли Precision Club.
+ * Система торговли Precision Club по книге MG Precision Handbook (Greg Earnest, 2008).
  *
  * <ul>
- *   <li>1C = 16+ HCP, искусственная и форсирующая (не обещает масть).</li>
- *   <li>1D = 11-15 HCP, 4+ бубны (может быть 3 при 4-4 в старших мастях);
- *       1H/1S = 11-15 HCP, 5+ карт; 1NT = 13-15 HCP, сбалансированная.</li>
- *   <li>Ответы на 1C: 1D = 0-7 HCP (искусственная), 1H/1S = 8+ HCP и 5+ карт,
- *       1NT = 8-10 HCP, 2C = 11+ HCP и 5+ треф, 2D = 11+ HCP и 5+ бубен,
- *       2H/2S = 5+ карт и 11+ HCP, 2NT = 11-13 HCP, 3NT = 14-17 HCP.</li>
- *   <li>Ответы на 1D/1H/1S: 1NT = 8-10, 2NT = 11-13, 3NT = 14-16,
- *       подъём масти с поддержкой, новая масть на 2-м уровне с 10+ HCP.</li>
- *   <li>2C = 16+ HCP и 6+ треф (или 22+ HCP), 2D = 6+ бубен и 11-15 HCP,
- *       2H/2S = 6+ карт и 11-15 HCP, 2NT = 22-24 HCP, 3NT = 25-27 HCP.</li>
- *   <li>Дальнейшая торговля: соглашение по масти, бескозырка, гейм/слэм по взяткам,
- *       контры и реконтры.</li>
+ *   <li>1♣ = 16+ HCP, искусственная и форсирующая (кроме сбалансированных 20-21).</li>
+ *   <li>1-2 места: 1♦ = сбалансированные 13-15 HCP либо 11-15 и 4+ бубны;
+ *       1NT = 10-12 HCP сбалансированная без 5-карточной старшей масти.</li>
+ *   <li>3-4 места: 1♦ = 11-15 и 4+ бубны (натуральная, без сбалансированных рук);
+ *       1NT = 12-15 HCP сбалансированная без 5-карточной старшей масти.</li>
+ *   <li>1♥/1♠ = 11-15 HCP и 5+ карт; 2♣ = 11-15 HCP и 5+ треф (при 5 трефах — боковая
+ *       4-карточная старшая масть); 2♦ = 11-15 HCP, трёхцветная с короткими бубнами
+ *       (4414, 4315, 3415, 4405).</li>
+ *   <li>2♥/2♠ = 5-10 HCP, 6 карт и 2 из топ-4 фигур; 2NT = 20-21 HCP сбалансированная;
+ *       3x = блок 0-9 HCP с 7+ картами; 3NT = 9-11 HCP и солидный 7+ минор;
+ *       4x = блок 0-9 HCP с 8+ картами.</li>
+ *   <li>Ответы на 1♣: 1♦ = 0-7 (негативный), 1♥ = 8+ и 5+ пик (трансфер),
+ *       1♠ = 8+ и 5+ червей (трансфер), 1NT = 8-10 сбалансированная,
+ *       2♣/2♦ = 8+ и 5+ карт, 2♥/2♠ = 8+ и 4-карточная масть с 5+ минором (канапе),
+ *       2NT = 11-13 сбалансированная, 3♣/3♦ = 8-11 (или 12+ с 0-3 контролями) 4441,
+ *       3♥ = 12+ и 4441 с 4+ контролями, 3♠ = 9+ и солидный 6+ минор,
+ *       3NT = 14-15 сбалансированная.</li>
+ *   <li>Дальнейшая торговля: ребиды открывающего по книге, согласование масти,
+ *       бескозырка, гейм/слэм по числу взяток, контры и реконтры.</li>
  * </ul>
  */
 public final class PrecisionBidding extends BiddingEngine {
@@ -56,6 +64,7 @@ public final class PrecisionBidding extends BiddingEngine {
             return opening(context, hand, bids, partner);
         }
 
+        // Первый ответ на открытие партнёра.
         if (partnerOwns && firstPassIndex(context, partner) < 0
                 && lastBidIndex(context, partner) == context.auction().lastContractIndex()
                 && bids.size() - context.auction().lastContractIndex() <= 2) {
@@ -63,6 +72,7 @@ public final class PrecisionBidding extends BiddingEngine {
             if (response != null) return response;
         }
 
+        // Ребид открывающего после ответа партнёра.
         if (partnerOwns && firstPassIndex(context, partner) < 0
                 && lastBidIndex(context, seat) == firstContractIndex(context, myParity)
                 && lastBidIndex(context, partner) > lastBidIndex(context, seat)) {
@@ -104,166 +114,585 @@ public final class PrecisionBidding extends BiddingEngine {
         return null;
     }
 
+    // ------------------------------------------------------------------
+    // Открытия
+    // ------------------------------------------------------------------
+
     private BridgeBid opening(BotContext context, HandEvaluation hand, List<BridgeBid> bids, int partner) {
         int hcp = hand.hcp();
-        int longest = hand.longestSuit();
-        int longestLen = hand.length(longest);
-        boolean fourthSeat = bids.size() >= 3 && bids.stream().allMatch(BridgeBid::isPass);
-        boolean partnerPassed = firstPassIndex(context, partner) >= 0;
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        boolean balanced = isBalanced(hand);
+        int position = context.seatIndex() >= 0
+                ? (context.seatIndex() - context.auction().getFirst() + 4) % 4 : 0;
+        boolean thirdOrFourth = position >= 2;
+        boolean fourth = position == 3;
 
-        // 1C: 16+ HCP, искусственная и форсирующая
-        if (hcp >= 16) {
+        // 1C: 16+ любой формы, кроме сбалансированных 20-21 (они открываются 2NT)
+        if (hcp >= 16 && !(balanced && hcp >= 20 && hcp <= 21)) {
             return firstLegal(context, new BridgeBidContract(1, 0));
         }
-        // 2NT: 22-24 HCP (при 16+ уже открылись бы 1C, поэтому сюда не попадаем)
-        // 1NT: 13-15 HCP, сбалансированная
-        if (hcp >= 13 && hcp <= 15 && isBalanced(hand) && hand.hasAllStoppers()) {
+        // 2NT: 20-21 сбалансированная (может иметь 5-карточную старшую масть)
+        if (balanced && hcp >= 20 && hcp <= 21) {
+            return firstLegal(context, new BridgeBidContract(2, 4));
+        }
+        // 1NT: 10-12 (1-2 места) или 12-15 (3-4 места), без 5-карточной старшей масти
+        if (balanced && !fiveCardMajor(hand)
+                && (thirdOrFourth ? hcp >= 12 && hcp <= 15 : hcp >= 10 && hcp <= 12)) {
             return firstLegal(context, new BridgeBidContract(1, 4));
         }
-        // 1D: 11-15 HCP и 4+ бубны
-        if (hcp >= 11 && hcp <= 15 && hand.length(1) >= 4) {
+        // 1H / 1S: 11-15 HCP и 5+ карт (сначала более длинная масть)
+        if (hcp >= 11 && hcp <= 15) {
+            if (s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(1, 3));
+            if (h >= 5) return firstLegal(context, new BridgeBidContract(1, 2));
+        }
+        // 1D: 1-2 места — сбалансированные 13-15 либо 11-15 и 4+ бубны;
+        //     3-4 места — только натуральные 11-15 и 4+ бубны (несбалансированные)
+        if (thirdOrFourth) {
+            if (!balanced && hcp >= 11 && hcp <= 15 && d >= 4) {
+                return firstLegal(context, new BridgeBidContract(1, 1));
+            }
+        } else if ((balanced && hcp >= 13 && hcp <= 15)
+                || (!balanced && hcp >= 11 && hcp <= 15 && d >= 4)) {
             return firstLegal(context, new BridgeBidContract(1, 1));
         }
-        // 1H / 1S: 11-15 HCP и 5+ карт
-        if (hcp >= 11 && hcp <= 15 && longestLen >= 5 && longest >= 2) {
-            return firstLegal(context, new BridgeBidContract(1, longest));
+        // 2D: 11-15, трёхцветная с короткими бубнами
+        if (hcp >= 11 && hcp <= 15 && isThreeSuitedShortDiamonds(hand)) {
+            return firstLegal(context, new BridgeBidContract(2, 1));
         }
-        // 2C: 11-15 HCP и 6+ треф
-        if (hcp >= 11 && hcp <= 15 && hand.length(0) >= 6) {
+        // 2C: 11-15 HCP и 5+ треф
+        if (hcp >= 11 && hcp <= 15 && c >= 5) {
             return firstLegal(context, new BridgeBidContract(2, 0));
         }
-        // 2D / 2H / 2S: 6+ карт, 10-15 HCP (в 4-й позиции 13-15)
-        int minWeak = fourthSeat ? 13 : 10;
-        if (hcp >= minWeak && hcp <= 15 && longestLen >= 6 && longest >= 1) {
-            return firstLegal(context, new BridgeBidContract(2, longest));
+        // 2H / 2S: 5-10 HCP, 6 карт и 2 из топ-4 фигур (в 4-й позиции 8-12)
+        int weakMin = fourth ? 8 : 5;
+        int weakMax = fourth ? 12 : 10;
+        if (hcp >= weakMin && hcp <= weakMax) {
+            if (h >= 6 && hand.highHonors(2) >= 2 && h >= s) {
+                return firstLegal(context, new BridgeBidContract(2, 2));
+            }
+            if (s >= 6 && hand.highHonors(3) >= 2) {
+                return firstLegal(context, new BridgeBidContract(2, 3));
+            }
         }
-        // 3-й уровень: 7+ карт, 10-15 HCP
-        if (hcp >= 10 && hcp <= 15 && longestLen >= 7 && longest >= 1) {
-            return firstLegal(context, new BridgeBidContract(3, longest));
+        // 3NT: 9-11 HCP, солидный 7+ минор без фигур вне масти
+        if (hcp >= 9 && hcp <= 11) {
+            if (c >= 7 && hand.highHonors(0) >= 3 && hand.suitHcp(0) == hcp) {
+                return firstLegal(context, new BridgeBidContract(3, 4));
+            }
+            if (d >= 7 && hand.highHonors(1) >= 3 && hand.suitHcp(1) == hcp) {
+                return firstLegal(context, new BridgeBidContract(3, 4));
+            }
         }
-        // 4H / 4S: 8+ карт, 13-15 HCP
-        if (hcp >= 13 && hcp <= 15 && longestLen >= 8 && longest >= 2) {
-            return firstLegal(context, new BridgeBidContract(4, longest));
+        // Блоки: 3x (7+ карт) и 4x (8+ карт) при 0-9 HCP
+        if (hcp <= 9) {
+            int longest = hand.longestSuit();
+            int longestLen = hand.length(longest);
+            if (longestLen >= 8) {
+                return firstLegal(context, new BridgeBidContract(4, longest));
+            }
+            if (longestLen >= 7) {
+                return firstLegal(context, new BridgeBidContract(3, longest));
+            }
         }
-        if (partnerPassed && hcp < 11) return new BridgePass();
         return new BridgePass();
     }
+
+    // ------------------------------------------------------------------
+    // Первые ответы на открытия
+    // ------------------------------------------------------------------
 
     private BridgeBid respondToPartner(BotContext context, HandEvaluation hand,
             BridgeBidContract opening, int partner) {
-        int hcp = hand.hcp();
         int level = opening.getLevel();
         int suit = opening.getSuit();
-        int longest = hand.longestSuit();
-        int longestLen = hand.length(longest);
+        if (level == 1 && suit == 0) return respondToOneClub(context, hand);
+        if (level == 1 && suit == 1) return respondToOneDiamond(context, hand);
+        if (level == 1 && suit == 4) return respondToOneNoTrump(context, hand);
+        if (level == 1) return respondToOneMajor(context, hand, suit);
+        if (level == 2 && suit == 0) return respondToTwoClubs(context, hand);
+        if (level == 2 && suit == 1) return respondToTwoDiamonds(context, hand);
+        if (level == 2 && (suit == 2 || suit == 3)) return respondToWeakTwo(context, hand, suit);
+        if (level == 2 && suit == 4) return respondToTwoNoTrump(context, hand);
+        return null;
+    }
 
-        // Ответ на искусственную 1C (16+ HCP)
-        if (level == 1 && suit == 0) {
-            if (hcp >= 14 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(3, 4));
-            if (hcp >= 11 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(2, 4));
-            if (hcp >= 11 && longestLen >= 5) {
-                int bidLevel = longest >= 2 ? 2 : 2;
-                return firstLegal(context, new BridgeBidContract(bidLevel, longest));
-            }
-            if (hcp >= 8 && longestLen >= 5 && longest >= 2) {
-                return firstLegal(context, new BridgeBidContract(1, longest));
-            }
-            if (hcp >= 8 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(1, 4));
-            return firstLegal(context, new BridgeBidContract(1, 1));
+    /** Ответы на искусственную 1♣ (16+). */
+    private BridgeBid respondToOneClub(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        boolean balanced = isBalanced(hand);
+        boolean fiveMajor = fiveCardMajor(hand);
+        int minorLen = Math.max(c, d);
+
+        // 3NT: 14-15 сбалансированная без 5-карточной старшей масти
+        if (balanced && hcp >= 14 && hcp <= 15 && !fiveMajor) {
+            return firstLegal(context, new BridgeBidContract(3, 4));
         }
-
-        // Ответ на натуральное открытие 1-го уровня (11-15 HCP)
-        if (level == 1) {
-            if (hcp >= 14 && hcp <= 16 && isBalanced(hand) && hand.hasAllStoppers()) {
-                return firstLegal(context, new BridgeBidContract(3, 4));
-            }
-            if (hcp >= 11 && hcp <= 13 && hand.hasAllStoppers()) {
-                return firstLegal(context, new BridgeBidContract(2, 4));
-            }
-            if (hcp >= 8 && hcp <= 10 && hand.hasAllStoppers()) {
-                return firstLegal(context, new BridgeBidContract(1, 4));
-            }
-            int support = hand.length(suit);
-            if (support >= 3 && hcp >= 10 && hcp <= 12) {
-                return firstLegal(context, new BridgeBidContract(3, suit));
-            }
-            if (support >= 4 && hcp >= 7 && hcp <= 9) {
-                return firstLegal(context, new BridgeBidContract(2, suit));
-            }
-            if (hcp >= 10 && longestLen >= (longest >= 2 ? 4 : 5) && longest != suit) {
-                return firstLegal(context, new BridgeBidContract(2, longest));
-            }
-            if (hcp >= 13 && longest >= 2 && longestLen >= 7) {
-                return firstLegal(context, new BridgeBidContract(4, longest));
-            }
-            return new BridgePass();
+        // 2NT: 11-13 сбалансированная без 5-карточной старшей масти
+        if (balanced && hcp >= 11 && hcp <= 13 && !fiveMajor) {
+            return firstLegal(context, new BridgeBidContract(2, 4));
         }
-
-        // Ответ на 2C (16+ и 6+ треф)
-        if (level == 2 && suit == 0) {
-            if (hcp >= 11 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(3, 4));
-            if (hcp >= 8 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(2, 4));
-            if (hcp >= 8 && longestLen >= 5 && longest >= 1) {
-                return firstLegal(context, new BridgeBidContract(2, longest));
+        // 4441: 12+ с 4+ контролями — 3H; иначе 8+ — 3C/3D (цвет синглтона)
+        if (is4441(hand)) {
+            if (hcp >= 12 && hand.controls() >= 4) {
+                return firstLegal(context, new BridgeBidContract(3, 2));
             }
-            return firstLegal(context, new BridgeBidContract(2, 1));
-        }
-
-        // Ответ на слабое открытие 2-го уровня
-        if (level == 2) {
-            if (hcp >= 14 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(3, 4));
-            if (hand.length(suit) >= 3 && hcp >= 8) return firstLegal(context, new BridgeBidContract(3, suit));
-            if (hcp >= 11 && longestLen >= 5 && longest != suit) {
-                return firstLegal(context, new BridgeBidContract(3, longest));
+            if (hcp >= 8) {
+                int singleton = singletonSuit(hand);
+                boolean black = singleton == 0 || singleton == 3;
+                return firstLegal(context, new BridgeBidContract(3, black ? 0 : 1));
             }
-            return new BridgePass();
         }
+        // Позитивные трансферы: 1H = 5+ пик, 1S = 5+ червей
+        if (hcp >= 8 && s >= 5) return firstLegal(context, new BridgeBidContract(1, 2));
+        if (hcp >= 8 && h >= 5) return firstLegal(context, new BridgeBidContract(1, 3));
+        // Канапе: 4-карточная старшая масть и 5+ минор
+        if (hcp >= 8 && s == 4 && minorLen >= 5) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (hcp >= 8 && h == 4 && minorLen >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+        // 3S: 9+ и солидный 6+ минор
+        if (hcp >= 9 && c >= 6 && hand.highHonors(0) >= 3) return firstLegal(context, new BridgeBidContract(3, 3));
+        if (hcp >= 9 && d >= 6 && hand.highHonors(1) >= 3) return firstLegal(context, new BridgeBidContract(3, 3));
+        // Позитивные минорные ответы
+        if (hcp >= 8 && c >= 5) return firstLegal(context, new BridgeBidContract(2, 0));
+        if (hcp >= 8 && d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+        // 1NT: 8-10 сбалансированная без 5-карточной старшей масти
+        if (balanced && hcp >= 8 && hcp <= 10) return firstLegal(context, new BridgeBidContract(1, 4));
+        // 1D: 0-7 негативный
+        return firstLegal(context, new BridgeBidContract(1, 1));
+    }
 
+    /** Ответы на 1♦ (сбалансированные 13-15 либо натуральные бубны). */
+    private BridgeBid respondToOneDiamond(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        boolean balanced = isBalanced(hand);
+        boolean fourMajor = h >= 4 || s >= 4;
+
+        // Слабые распределительные заявки (0-9)
+        if (hcp <= 9 && s >= 5 && h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+        if (hcp <= 9 && s >= 6 && h < 5) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (hcp <= 9 && c >= 6) return firstLegal(context, new BridgeBidContract(3, 0));
+        if (hcp <= 9 && d >= 5 && !balanced) return firstLegal(context, new BridgeBidContract(3, 1));
+        // 3NT: 14-17 сбалансированная без 4-карточной старшей масти
+        if (balanced && hcp >= 14 && hcp <= 17 && !fourMajor) {
+            return firstLegal(context, new BridgeBidContract(3, 4));
+        }
+        // 2NT: 11-13 сбалансированная без 4-карточной старшей масти
+        if (balanced && hcp >= 11 && hcp <= 13 && !fourMajor) {
+            return firstLegal(context, new BridgeBidContract(2, 4));
+        }
+        // 1M: 6+ и 4+ карты
+        if (hcp >= 6) {
+            if (s >= 4 && s > h) return firstLegal(context, new BridgeBidContract(1, 3));
+            if (h >= 4) return firstLegal(context, new BridgeBidContract(1, 2));
+            if (s >= 4) return firstLegal(context, new BridgeBidContract(1, 3));
+        }
+        // Сплinter: 13+ и 5+ бубен (без 4-карточной старшей масти)
+        if (hcp >= 13 && d >= 5 && !fourMajor) {
+            int shortSuit = singletonSuit(hand);
+            if (shortSuit >= 0 && shortSuit != 1) {
+                int lvl = shortSuit == 0 ? 4 : 3;
+                return firstLegal(context, new BridgeBidContract(lvl, shortSuit));
+            }
+        }
+        // 2C/2D: 10+ и 5+ карт без 4-карточной старшей масти
+        if (hcp >= 10 && !fourMajor) {
+            if (c >= 5 && c >= d) return firstLegal(context, new BridgeBidContract(2, 0));
+            if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+        }
+        // 1NT: 7-10 без 4-карточной старшей масти
+        if (hcp >= 7 && hcp <= 10 && !fourMajor) return firstLegal(context, new BridgeBidContract(1, 4));
         return new BridgePass();
     }
+
+    /** Ответы на 1NT (10-12 или 12-15 HCP). */
+    private BridgeBid respondToOneNoTrump(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        int h = hand.length(2);
+        int s = hand.length(3);
+        boolean balanced = isBalanced(hand);
+
+        // Гейм: 13+ с 5-карточной старшей мастью или 14+ сбалансированная
+        if (hcp >= 13 && s >= 5) return firstLegal(context, new BridgeBidContract(3, 3));
+        if (hcp >= 13 && h >= 5) return firstLegal(context, new BridgeBidContract(3, 2));
+        if (balanced && hcp >= 14) return firstLegal(context, new BridgeBidContract(3, 4));
+        // 2NT: инвит к 3NT (11-13)
+        if (balanced && hcp >= 11 && hcp <= 13) return firstLegal(context, new BridgeBidContract(2, 4));
+        return new BridgePass();
+    }
+
+    /** Ответы на 1♥/1♠ (11-15 HCP и 5+ карт). */
+    private BridgeBid respondToOneMajor(BotContext context, HandEvaluation hand, int M) {
+        int hcp = hand.hcp();
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        boolean balanced = isBalanced(hand);
+        int support = hand.length(M);
+
+        // Сплinter: 12+ и 4+ поддержка
+        if (hcp >= 12 && support >= 4) {
+            int shortSuit = singletonSuit(hand);
+            if (shortSuit >= 0 && shortSuit != M) {
+                int lvl = shortSuit == 0 ? 4 : 3;
+                return firstLegal(context, new BridgeBidContract(lvl, shortSuit));
+            }
+        }
+        // 3NT: 13-16 сбалансированная с 3-карточной поддержкой
+        if (balanced && hcp >= 13 && hcp <= 16 && support >= 3) {
+            return firstLegal(context, new BridgeBidContract(3, 4));
+        }
+        // Подъём масти: 10-12 (двойной подъём) и 6-9 (одинарный)
+        if (support >= 3 && hcp >= 10 && hcp <= 12) return firstLegal(context, new BridgeBidContract(3, M));
+        if (support >= 3 && hcp >= 6 && hcp <= 9) return firstLegal(context, new BridgeBidContract(2, M));
+        if (support >= 4 && hcp >= 13) return firstLegal(context, new BridgeBidContract(4, M));
+        // 2NT: 11-13 сбалансированная
+        if (balanced && hcp >= 11 && hcp <= 13) return firstLegal(context, new BridgeBidContract(2, 4));
+        // 1S над 1H: 4+ пик и 6+
+        if (M == 2 && s >= 4 && hcp >= 6) return firstLegal(context, new BridgeBidContract(1, 3));
+        // Новая масть на 2-м уровне: 10+
+        if (hcp >= 10) {
+            if (M == 3 && h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+            if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+            if (c >= 4) return firstLegal(context, new BridgeBidContract(2, 0));
+        }
+        // 1NT: 6-9 без поддержки
+        if (hcp >= 6 && hcp <= 9) return firstLegal(context, new BridgeBidContract(1, 4));
+        return new BridgePass();
+    }
+
+    /** Ответы на 2♣ (11-15 и 5+ треф). */
+    private BridgeBid respondToTwoClubs(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+
+        if (hcp >= 10 && hcp <= 13 && c >= 3) return firstLegal(context, new BridgeBidContract(3, 0));
+        if (hcp >= 10 && hcp <= 13 && d >= 5 && c == 2) return firstLegal(context, new BridgeBidContract(3, 1));
+        if (hcp <= 9 && c >= 3) return firstLegal(context, new BridgeBidContract(2, 4));
+        if (hcp >= 7 && hcp <= 11 && s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (hcp >= 7 && hcp <= 11 && h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+        // 2D: 10+ искусственный вопрос о 4-карточной старшей масти
+        if (hcp >= 10) return firstLegal(context, new BridgeBidContract(2, 1));
+        return new BridgePass();
+    }
+
+    /** Ответы на 2♦ (11-15, трёхцветная с короткими бубнами). */
+    private BridgeBid respondToTwoDiamonds(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+
+        if (hcp >= 10 && hcp <= 12 && s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(3, 3));
+        if (hcp >= 10 && hcp <= 12 && h >= 5) return firstLegal(context, new BridgeBidContract(3, 2));
+        if (hcp >= 10 && hcp <= 12 && c >= 5 && c >= d) return firstLegal(context, new BridgeBidContract(4, 0));
+        if (hcp >= 10 && hcp <= 12 && d >= 5) return firstLegal(context, new BridgeBidContract(3, 1));
+        if (hcp <= 9 && s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (hcp <= 9 && h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+        if (hcp <= 9 && c >= 5) return firstLegal(context, new BridgeBidContract(3, 0));
+        if (hcp >= 10) return firstLegal(context, new BridgeBidContract(2, 4));
+        return new BridgePass();
+    }
+
+    /** Ответы на слабое открытие 2♥/2♠. */
+    private BridgeBid respondToWeakTwo(BotContext context, HandEvaluation hand, int M) {
+        int hcp = hand.hcp();
+        int support = hand.length(M);
+        if (support >= 3 && hcp >= 13) return firstLegal(context, new BridgeBidContract(4, M));
+        if (support >= 3 && hcp >= 8) return firstLegal(context, new BridgeBidContract(3, M));
+        if (hcp >= 11 && isBalanced(hand) && hand.hasAllStoppers()) {
+            return firstLegal(context, new BridgeBidContract(3, 4));
+        }
+        int longest = hand.longestSuit();
+        if (hcp >= 10 && hand.length(longest) >= 5 && longest != M) {
+            return firstLegal(context, new BridgeBidContract(3, longest));
+        }
+        return new BridgePass();
+    }
+
+    /** Ответы на 2NT (20-21 сбалансированная). */
+    private BridgeBid respondToTwoNoTrump(BotContext context, HandEvaluation hand) {
+        int hcp = hand.hcp();
+        if (isBalanced(hand) && hcp >= 5) return firstLegal(context, new BridgeBidContract(3, 4));
+        int h = hand.length(2);
+        int s = hand.length(3);
+        if (hcp >= 5 && (h >= 5 || s >= 5)) return firstLegal(context, new BridgeBidContract(3, 4));
+        return new BridgePass();
+    }
+
+    // ------------------------------------------------------------------
+    // Ребиды открывающего
+    // ------------------------------------------------------------------
 
     private BridgeBid openerRebid(BotContext context, HandEvaluation hand,
             BridgeBidContract lastContract, int partner) {
+        BridgeBidContract own = firstContract(context, context.seatIndex() % 2);
+        if (own == null) return null;
         int hcp = hand.hcp();
-        int longest = hand.longestSuit();
-        int longestLen = hand.length(longest);
+        boolean balanced = isBalanced(hand);
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
         int partnerSuit = partnerSuit(context, partner);
-        BridgeBidContract own = firstContract(context, (context.seatIndex() + 2) % 4 == partner
-                ? context.seatIndex() % 2 : 1 - context.seatIndex() % 2);
 
-        // Ребид после 1C: показываем свою масть или бескозырку
-        if (own != null && own.getLevel() == 1 && own.getSuit() == 0) {
-            if (hcp >= 22 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(3, 4));
-            if (hcp >= 19 && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(2, 4));
-            if (longestLen >= 5 && longest >= 1) {
-                return firstLegal(context, new BridgeBidContract(longest >= 2 ? 2 : 1, longest));
+        if (own.getLevel() == 1 && own.getSuit() == 0) {
+            return rebidAfterOneClub(context, hand, partner, partnerSuit, hcp, balanced, c, d, h, s);
+        }
+        if (own.getLevel() == 1 && own.getSuit() == 1) {
+            return rebidAfterOneDiamond(context, hand, partner, hcp, balanced, c, d, h, s);
+        }
+        if (own.getLevel() == 1 && own.getSuit() >= 2) {
+            return rebidAfterOneMajor(context, hand, partner, own.getSuit(), hcp, balanced, c, d, h, s);
+        }
+        if (own.getLevel() == 2) {
+            return rebidAfterTwoLevel(context, hand, partner, own, partnerSuit, hcp, balanced);
+        }
+        return null;
+    }
+
+    private BridgeBid rebidAfterOneClub(BotContext context, HandEvaluation hand, int partner,
+            int partnerSuit, int hcp, boolean balanced, int c, int d, int h, int s) {
+        BridgeBidContract partnerCall = partnerLastContract(context, partner);
+        boolean negative = partnerCall.getLevel() == 1 && partnerCall.getSuit() == 1;
+
+        if (negative) {
+            // 1C - 1D (0-7)
+            if (hcp >= 24 && is4441(hand)) {
+                int shortSuit = singletonSuit(hand);
+                if (shortSuit >= 0) {
+                    int lvl = shortSuit == 0 ? 4 : 3;
+                    return firstLegal(context, new BridgeBidContract(lvl, shortSuit));
+                }
             }
-            if (hand.length(0) >= 6) return firstLegal(context, new BridgeBidContract(2, 0));
-            if (hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(1, 4));
+            if (hcp >= 24 && Math.max(c, d) >= 5) {
+                return firstLegal(context, new BridgeBidContract(3, c >= d ? 0 : 1));
+            }
+            if (hcp >= 22 && balanced && !fiveCardMajor(hand)) {
+                return firstLegal(context, new BridgeBidContract(2, 4));
+            }
+            if (hcp >= 22 && s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(2, 3));
+            if (hcp >= 22 && h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+            if (hcp >= 16 && hcp <= 19 && balanced && !fiveCardMajor(hand)) {
+                return firstLegal(context, new BridgeBidContract(1, 4));
+            }
+            if (hcp >= 16 && hcp <= 21) {
+                if (s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(1, 3));
+                if (h >= 5) return firstLegal(context, new BridgeBidContract(1, 2));
+            }
+            if (hcp >= 16 && hcp <= 23) {
+                if (c >= 5 && c >= d) return firstLegal(context, new BridgeBidContract(2, 0));
+                if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+            }
+            if (balanced) return firstLegal(context, new BridgeBidContract(1, 4));
             return new BridgePass();
         }
 
-        // Ребид после натурального открытия 11-15 HCP: пасуем с минимальной рукой
-        if (hcp <= 15) {
-            if (partnerSuit >= 0 && partnerSuit <= 3 && hand.length(partnerSuit) >= 4
-                    && lastContract.getLevel() <= 2) {
-                return firstLegal(context, new BridgeBidContract(lastContract.getLevel() + 1, partnerSuit));
-            }
-            return new BridgePass();
+        // Позитивный ответ (8+): поддержка партнёра, своя масть или бескозырка
+        if (partnerSuit >= 0 && partnerSuit <= 3 && hand.length(partnerSuit) >= 3) {
+            int target = hcp >= 19 ? 4 : 3;
+            BridgeBidContract raise = firstLegalContract(context, new BridgeBidContract(target, partnerSuit));
+            if (raise != null) return raise;
         }
-
-        // 16+ HCP (например, после ответа партнёра на слабое открытие)
-        if (hand.hasAllStoppers() && hcp >= 19) {
+        if (hcp >= 22 && balanced && hand.hasAllStoppers()) {
             return firstLegal(context, new BridgeBidContract(3, 4));
         }
-        if (partnerSuit >= 0 && partnerSuit <= 3 && hand.length(partnerSuit) >= 3) {
-            return firstLegal(context, new BridgeBidContract(Math.min(4, lastContract.getLevel() + 1), partnerSuit));
+        if (hcp >= 16 && balanced && hand.hasAllStoppers()) {
+            BridgeBidContract nt = firstLegalContract(context, new BridgeBidContract(2, 4));
+            if (nt != null) return nt;
         }
-        if (longestLen >= 5) {
-            return firstLegal(context, new BridgeBidContract(Math.min(4, lastContract.getLevel() + 1), longest));
+        if (s >= 5 && s >= h) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (h >= 5) return firstLegal(context, new BridgeBidContract(2, 2));
+        if (c >= 5 && c >= d) return firstLegal(context, new BridgeBidContract(2, 0));
+        if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+        return firstLegal(context, new BridgeBidContract(1, 4));
+    }
+
+    private BridgeBid rebidAfterOneDiamond(BotContext context, HandEvaluation hand, int partner,
+            int hcp, boolean balanced, int c, int d, int h, int s) {
+        BridgeBidContract pc = partnerLastContract(context, partner);
+        int ps = pc.getSuit();
+        int pl = pc.getLevel();
+
+        // 1D - 1M
+        if (pl == 1 && ps >= 2) {
+            if (balanced && hcp >= 13 && hcp <= 15) {
+                if (ps == 2 && s == 4) return firstLegal(context, new BridgeBidContract(1, 3));
+                if (hand.length(ps) >= 4) {
+                    BridgeBidContract raise = firstLegalContract(context, new BridgeBidContract(2, ps));
+                    if (raise != null) return raise;
+                }
+                return firstLegal(context, new BridgeBidContract(1, 4));
+            }
+            // Несбалансированная рука с бубнами: 6-5/«death hand»/повтор бубен
+            if (d >= 6 && hand.length(ps) == 3 && hand.highHonors(1) >= 2) {
+                BridgeBidContract nt = firstLegalContract(context, new BridgeBidContract(2, 4));
+                if (nt != null) return nt;
+            }
+            if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+            if (c >= 4) return firstLegal(context, new BridgeBidContract(2, 0));
+            return new BridgePass();
+        }
+        // 1D - 1NT
+        if (pl == 1 && ps == 4) {
+            if (!balanced && d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+            if (!balanced && c >= 4) return firstLegal(context, new BridgeBidContract(2, 0));
+            return new BridgePass();
+        }
+        // 1D - 2C
+        if (pl == 2 && ps == 0) {
+            if (balanced && hcp >= 13 && hcp <= 15) {
+                if (hcp >= 15 && d == 4 && s == 3 && h == 3) {
+                    return firstLegal(context, new BridgeBidContract(3, 4));
+                }
+                return firstLegal(context, new BridgeBidContract(2, 4));
+            }
+            if (s >= 4) return firstLegal(context, new BridgeBidContract(2, 3));
+            if (h >= 4) return firstLegal(context, new BridgeBidContract(2, 2));
+            if (c >= 4) return firstLegal(context, new BridgeBidContract(3, 0));
+            if (d >= 5) return firstLegal(context, new BridgeBidContract(2, 1));
+            return new BridgePass();
+        }
+        // 1D - 2D
+        if (pl == 2 && ps == 1) {
+            if (balanced && hcp >= 13 && hcp <= 15) return firstLegal(context, new BridgeBidContract(2, 4));
+            if (d >= 5) return firstLegal(context, new BridgeBidContract(3, 1));
+            return new BridgePass();
         }
         return new BridgePass();
     }
+
+    private BridgeBid rebidAfterOneMajor(BotContext context, HandEvaluation hand, int partner, int M,
+            int hcp, boolean balanced, int c, int d, int h, int s) {
+        BridgeBidContract pc = partnerLastContract(context, partner);
+        int ps = pc.getSuit();
+        int pl = pc.getLevel();
+        int support = hand.length(M);
+
+        // Партнёр поддержал нашу масть: гейм при максимуме
+        if (ps == M && pl >= 2) {
+            if (hcp >= 14) return firstLegal(context, new BridgeBidContract(4, M));
+            return new BridgePass();
+        }
+        // Поддержка новой масти партнёра
+        if (ps >= 0 && ps <= 3 && ps != M && hand.length(ps) >= 4) {
+            BridgeBidContract raise = firstLegalContract(context, new BridgeBidContract(2, ps));
+            if (raise != null) return raise;
+        }
+        // Повтор своей 6-карточной масти
+        if (support >= 6) {
+            BridgeBidContract rebid = firstLegalContract(context, new BridgeBidContract(2, M));
+            if (rebid != null) return rebid;
+        }
+        // Бескозырка со сбалансированной рукой
+        if (balanced) {
+            if (hcp >= 15) {
+                BridgeBidContract nt = firstLegalContract(context, new BridgeBidContract(2, 4));
+                if (nt != null) return nt;
+            }
+            return firstLegal(context, new BridgeBidContract(1, 4));
+        }
+        // Вторая масть 4+
+        if (c >= 4 && c >= d) return firstLegal(context, new BridgeBidContract(2, 0));
+        if (d >= 4) return firstLegal(context, new BridgeBidContract(2, 1));
+        return new BridgePass();
+    }
+
+    private BridgeBid rebidAfterTwoLevel(BotContext context, HandEvaluation hand, int partner,
+            BridgeBidContract own, int partnerSuit, int hcp, boolean balanced) {
+        int level = own.getLevel();
+        int suit = own.getSuit();
+
+        // Слабые двухуровневые 2H/2S (5-10 HCP)
+        if (suit >= 2) {
+            if (partnerSuit == suit && hand.length(suit) >= 3) {
+                if (hcp >= 8) return firstLegal(context, new BridgeBidContract(4, suit));
+                return new BridgePass();
+            }
+            if (partnerSuit >= 0 && partnerSuit <= 3 && hand.length(partnerSuit) >= 3 && hcp >= 8) {
+                BridgeBidContract raise = firstLegalContract(context, new BridgeBidContract(3, partnerSuit));
+                if (raise != null) return raise;
+            }
+            return new BridgePass();
+        }
+        // 2C / 2D
+        if (suit == 0 && partnerSuit == 1) return rebidAfterTwoClubsAsking(context, hand, hcp);
+        if (suit == 1 && partnerSuit == 4) return rebidAfterTwoDiamondsAsking(context, hand, hcp);
+        if (suit == 0 && partnerSuit == 4) {
+            // 2C - 2NT: форсирует 3C
+            return firstLegal(context, new BridgeBidContract(3, 0));
+        }
+        if (suit == 0 && partnerSuit == 0) {
+            // 2C - 3C (инвит)
+            if (hcp >= 14) {
+                if (balanced && hand.hasAllStoppers()) return firstLegal(context, new BridgeBidContract(3, 4));
+                return firstLegal(context, new BridgeBidContract(5, 0));
+            }
+            return new BridgePass();
+        }
+        if (partnerSuit >= 0 && partnerSuit <= 3 && hand.length(partnerSuit) >= 3) {
+            BridgeBidContract raise = firstLegalContract(context, new BridgeBidContract(level + 1, partnerSuit));
+            if (raise != null) return raise;
+        }
+        if (hcp >= 14 && hand.hasAllStoppers()) {
+            BridgeBidContract nt = firstLegalContract(context, new BridgeBidContract(3, 4));
+            if (nt != null) return nt;
+        }
+        if (hand.length(suit) >= 6) {
+            BridgeBidContract rebid = firstLegalContract(context, new BridgeBidContract(level + 1, suit));
+            if (rebid != null) return rebid;
+        }
+        return new BridgePass();
+    }
+
+    /** Ребид открывающего 2♣ после вопроса 2♦ (10+). */
+    private BridgeBid rebidAfterTwoClubsAsking(BotContext context, HandEvaluation hand, int hcp) {
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        if (h >= 4) return firstLegal(context, new BridgeBidContract(2, 2));
+        if (s >= 4) return firstLegal(context, new BridgeBidContract(2, 3));
+        if (d >= 5 && c > d) return firstLegal(context, new BridgeBidContract(3, 1));
+        if (hcp >= 13) return firstLegal(context, new BridgeBidContract(3, 0));
+        return firstLegal(context, new BridgeBidContract(2, 4));
+    }
+
+    /** Ребид открывающего 2♦ после вопроса 2NT (10+): описание точной формы. */
+    private BridgeBid rebidAfterTwoDiamondsAsking(BotContext context, HandEvaluation hand, int hcp) {
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        if (c == 5 && d == 1 && s == 4) return firstLegal(context, new BridgeBidContract(3, 0));
+        if (c == 5 && d == 1 && s == 3) return firstLegal(context, new BridgeBidContract(3, 1));
+        if (c == 5 && d == 0) {
+            return firstLegal(context, new BridgeBidContract(hcp >= 13 ? 4 : 3, 0));
+        }
+        if (hcp >= 13) {
+            if (d == 1 && hand.highHonors(1) >= 1) return firstLegal(context, new BridgeBidContract(3, 4));
+            return firstLegal(context, new BridgeBidContract(3, 3));
+        }
+        return firstLegal(context, new BridgeBidContract(3, 2));
+    }
+
+    // ------------------------------------------------------------------
+    // Дальнейшая торговля и защита
+    // ------------------------------------------------------------------
 
     private BridgeBid continueOwnAuction(BotContext context, HandEvaluation hand,
             BridgeBidContract lastContract) {
@@ -319,6 +748,7 @@ public final class PrecisionBidding extends BiddingEngine {
             return new BridgePass();
         }
 
+        // Вмешательство: 1-й уровень с 8+ HCP и 5+ мастью, 2-й уровень с 11+ HCP
         int minHcp = level <= 1 ? 8 : 11;
         if (hcp >= minHcp && longestLen >= 5 && longest != suit) {
             int target = level + 1;
@@ -332,9 +762,53 @@ public final class PrecisionBidding extends BiddingEngine {
         return new BridgePass();
     }
 
+    // ------------------------------------------------------------------
+    // Вспомогательные методы
+    // ------------------------------------------------------------------
+
+    /** Сделал ли указанный игрок хотя бы одну заявку-контракт. */
+    private static boolean hasContractBid(BotContext context, int seat) {
+        List<BridgeBid> bids = context.auction().getBids();
+        for (int i = 0; i < bids.size(); i++) {
+            if (bids.get(i).isContract() && (context.auction().getFirst() + i) % 4 == seat) return true;
+        }
+        return false;
+    }
+
+    /** Сбалансированная рука: не более одной 4+ масти и все масти 2+. */
     private static boolean isBalanced(HandEvaluation hand) {
         return hand.suitsOfAtLeast(4) <= 1 && hand.length(0) >= 2 && hand.length(1) >= 2
                 && hand.length(2) >= 2 && hand.length(3) >= 2;
+    }
+
+    private static boolean fiveCardMajor(HandEvaluation hand) {
+        return hand.length(2) >= 5 || hand.length(3) >= 5;
+    }
+
+    /** Трёхцветная рука с короткими бубнами (4414, 4315, 3415, 4405). */
+    private static boolean isThreeSuitedShortDiamonds(HandEvaluation hand) {
+        int c = hand.length(0);
+        int d = hand.length(1);
+        int h = hand.length(2);
+        int s = hand.length(3);
+        return d <= 1 && c >= 4 && c <= 5 && s >= 3 && s <= 4 && h >= 3 && h <= 4
+                && s + h + c + d == 13;
+    }
+
+    /** Рука ровно 4441: три 4-карточные масти и один синглтон. */
+    private static boolean is4441(HandEvaluation hand) {
+        return hand.suitsOfAtLeast(4) == 3 && hand.hasSingleton() && !hand.hasVoid();
+    }
+
+    /** Масть синглтона или ренона (для сплинтеров и ответов 4441), или -1. */
+    private static int singletonSuit(HandEvaluation hand) {
+        for (int suit = 0; suit < 4; suit++) {
+            if (hand.length(suit) == 1) return suit;
+        }
+        for (int suit = 0; suit < 4; suit++) {
+            if (hand.length(suit) == 0) return suit;
+        }
+        return -1;
     }
 
     private static BridgeBidContract firstContract(BotContext context, int pairParity) {
@@ -343,7 +817,7 @@ public final class PrecisionBidding extends BiddingEngine {
     }
 
     private static BridgeBidContract partnerLastContract(BotContext context, int partner) {
-        List<BridgeBidContract> contracts = new java.util.ArrayList<>();
+        List<BridgeBidContract> contracts = new ArrayList<>();
         List<BridgeBid> bids = context.auction().getBids();
         for (int i = 0; i < bids.size(); i++) {
             if (bids.get(i) instanceof BridgeBidContract c

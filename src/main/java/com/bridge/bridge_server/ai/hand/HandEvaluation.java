@@ -64,6 +64,26 @@ public final class HandEvaluation {
         return honorCount;
     }
 
+    /** Количество фигур (A, K, Q, J) в масти — «топ-4 фигуры». */
+    public int highHonors(int suit) {
+        if (suit < 0 || suit >= 4) return 0;
+        int count = 0;
+        for (Card card : cardsOfSuit(suit)) {
+            if (card.getCost() >= 11) count++;
+        }
+        return count;
+    }
+
+    /** Контроли: туз = 2, король = 1. */
+    public int controls() {
+        int count = 0;
+        for (Card card : cards) {
+            if (card.getCost() == 14) count += 2;
+            else if (card.getCost() == 13) count += 1;
+        }
+        return count;
+    }
+
     /** Есть ли в масти надёжная остановка для бескозырки (A, KQ, QJx, KJx). */
     public boolean hasStopper(int suit) {
         if (topHonors[suit] > 0) return true;

@@ -123,7 +123,7 @@ public class GameController {
     }
 
     private static BiddingSystem systemOf(PlayerRequest request) {
-        return request == null ? BiddingSystem.SAYC : BiddingSystem.from(request.biddingSystem());
+        return request == null ? BiddingSystem.PRECISION : BiddingSystem.from(request.biddingSystem());
     }
 
     /** Имя игрока и настройки ботов */

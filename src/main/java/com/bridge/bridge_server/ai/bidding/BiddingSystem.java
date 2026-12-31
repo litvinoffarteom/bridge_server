@@ -34,7 +34,7 @@ public enum BiddingSystem {
     }
 
     public static BiddingSystem from(String value) {
-        if (value == null || value.isBlank()) return SAYC;
+        if (value == null || value.isBlank()) return PRECISION; // Default system
         for (BiddingSystem system : values()) {
             if (system.name().equalsIgnoreCase(value.trim())
                     || system.label.equalsIgnoreCase(value.trim())) {

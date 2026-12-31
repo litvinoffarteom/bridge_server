@@ -96,7 +96,7 @@ public class GameService {
 
     /** Новая одиночная раздача: игрок за SOUTH, остальные — боты (SAYC, лёгкая сложность) */
     public RoomJoin createSoloGame(String playerName) {
-        return createSoloGame(playerName, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
+        return createSoloGame(playerName, BotDifficulty.ADVANCED, BiddingSystem.PRECISION);
     }
 
     /** Новая одиночная раздача с выбором сложности и системы торговли ботов */
@@ -118,7 +118,7 @@ public class GameService {
 
     /** Создать комнату; создатель садится на первое свободное место */
     public RoomJoin createRoom(String playerName) {
-        return createRoom(playerName, BotDifficulty.ADVANCED, BiddingSystem.SAYC);
+        return createRoom(playerName, BotDifficulty.ADVANCED, BiddingSystem.PRECISION);
     }
 
     /** Создать комнату с выбором сложности и системы торговли ботов */
